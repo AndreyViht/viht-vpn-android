@@ -29,7 +29,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
 install_from_gui() {
-  adb shell am start -n ru.anviht.installtest/.LaunchInstaller
+  adb shell am start -S -n ru.anviht.installtest/.LaunchInstaller
   python3 - <<'PY'
 import subprocess,time,re,xml.etree.ElementTree as ET
 from pathlib import Path
@@ -45,7 +45,13 @@ for attempt in range(50):
  except ET.ParseError:continue
  texts=[n.attrib.get('text','') for n in nodes];print('PackageInstaller:',texts,flush=True)
  if any('App not installed' in t or 'problem parsing' in t for t in texts):break
- if any(t=='App installed.' or t=='App installed' for t in texts):success=True;break
+ if any(t=='App installed.' or t=='App installed' for t in texts):
+  success=True
+  done=next((n for n in nodes if n.attrib.get('text','').upper()=='DONE' and n.attrib.get('enabled')=='true'),None)
+  if done is not None:
+   b=list(map(int,re.findall(r'\d+',done.attrib['bounds'])))
+   adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+  break
  action=next((n for n in nodes if n.attrib.get('text','').upper() in ['INSTALL','NEXT'] and n.attrib.get('enabled')=='true'),None)
  if action is not None:
   b=list(map(int,re.findall(r'\d+',action.attrib['bounds'])))
