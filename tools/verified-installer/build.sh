@@ -5,7 +5,8 @@ mkdir -p installer-build/classes installer-build/dex installer-release
 platform=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
 tools=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
 tools=$(dirname "$tools")
-javac -source 8 -target 8 -bootclasspath "$platform" -d installer-build/classes "$src"/*.java
+test -f "$tools/core-lambda-stubs.jar"
+javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d installer-build/classes "$src"/*.java
 "$tools/d8" --lib "$platform" --min-api 21 --output installer-build/dex $(find installer-build/classes -name '*.class')
 "$tools/aapt2" link --manifest "$src/AndroidManifest.xml" -I "$platform" -o installer-build/unsigned.apk
 zip -j installer-build/unsigned.apk installer-build/dex/classes.dex
