@@ -10,7 +10,7 @@ signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
 adb shell getprop ro.build.version.release
 adb shell getprop ro.product.cpu.abilist
 adb install published.apk
-adb logcat -c
+adb logcat -c || echo "Emulator log clearing unavailable; collecting logs without clearing"
 adb shell am start -W -n ru.anviht.vpn.test/com.pingwin.vpn.MainActivity | tee compatibility-reports/start.txt
 sleep 15
 adb logcat -d -v threadtime > compatibility-reports/logcat.txt
