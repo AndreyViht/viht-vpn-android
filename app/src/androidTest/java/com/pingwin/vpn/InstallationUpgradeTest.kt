@@ -36,15 +36,15 @@ class InstallationUpgradeTest {
     }
 
     @Test fun writeOldVersionMarker() {
-        assertEquals("2.0.0.22", context.packageManager.getPackageInfo(context.packageName, 0).versionName)
+        assertEquals(InstrumentationRegistry.getArguments().getString("upgradeFromVersion") ?: "2.0.0.22", context.packageManager.getPackageInfo(context.packageName, 0).versionName)
         assertTrue(context.getSharedPreferences("viht_install_upgrade_fixture", 0).edit()
-            .putString("marker", "preserve-from-22").commit())
+            .putString("marker", "preserve-from-old-version").commit())
     }
 
     @Test fun upgradePreservesExistingAppData() {
         assertFinalVersion()
         val preferences = context.getSharedPreferences("viht_install_upgrade_fixture", 0)
-        assertEquals("preserve-from-22", preferences.getString("marker", null))
+        assertEquals("preserve-from-old-version", preferences.getString("marker", null))
         preferences.edit().clear().commit()
     }
 }

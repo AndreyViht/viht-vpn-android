@@ -36,7 +36,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("ciVersionCode").orNull?.toInt() ?: 20014
-        versionName = "2.0.0.25"
+        versionName = "2.0.0.26"
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -61,7 +61,7 @@ android {
             keyPassword = "android"
             enableV1Signing = true
             enableV2Signing = true
-            enableV3Signing = true
+            enableV3Signing = false
             enableV4Signing = false
         }
         if (pingwinStoreFile.isPresent && pingwinStorePassword.isPresent && pingwinKeyAlias.isPresent && pingwinKeyPassword.isPresent) {
@@ -72,11 +72,13 @@ android {
                 keyPassword = pingwinKeyPassword.get()
                 enableV1Signing = true
                 enableV2Signing = true
-                enableV3Signing = true
+                enableV3Signing = false
                 enableV4Signing = false
             }
         }
     }
+
+    testBuildType = "distribution"
 
     buildTypes {
         debug {
@@ -91,6 +93,15 @@ android {
                 enable = false
             }
         }
+    }
+    // Public channel: production build, same application ID and permanent signing key.
+    buildTypes.create("distribution") {
+        initWith(buildTypes.getByName("release"))
+        isDebuggable = false
+        applicationIdSuffix = ".test"
+        signingConfig = signingConfigs.getByName("debug")
+        manifestPlaceholders["appLabel"] = "Viht"
+        matchingFallbacks.add("release")
     }
     splits {
         abi {

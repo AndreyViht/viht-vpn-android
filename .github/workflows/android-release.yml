@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   build:
-    name: Android universal test APK
+    name: Android universal distribution APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -73,7 +73,7 @@ jobs:
       - name: Test, lint and build
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest lintDebug assembleDebug --continue --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
+          ./gradlew testDistributionUnitTest lintDistribution assembleDistribution --continue --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Enable KVM for core runtime verification
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -97,7 +97,7 @@ jobs:
           arch: x86_64
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedDebugAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.CoreStartupTest,com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
+          script: ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.CoreStartupTest,com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Install and load 32-bit native libraries
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -107,7 +107,7 @@ jobs:
           arch: x86
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedDebugAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.Native32BitInstallTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
+          script: ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.Native32BitInstallTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Verify installation and core on Android 13
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -118,34 +118,44 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew connectedDebugAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
+            ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
             bash tools/test-universal-install.sh
+      - name: Verify final APK through Android 8 PackageInstaller
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          avd-name: viht-android8-installer
+          api-level: 26
+          disable-animations: true
+          arch: x86
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash tools/test-legacy-installer.sh
       - name: Prepare universal APK
         run: |
           mkdir -p release-apk
           analyzer=$(find "$ANDROID_HOME" -path "*/bin/apkanalyzer" | head -1)
-          test "$("$analyzer" manifest version-name app/build/outputs/apk/debug/app-debug.apk)" = "2.0.0.25"
-          test "$("$analyzer" manifest application-id app/build/outputs/apk/debug/app-debug.apk)" = "ru.anviht.vpn.test"
-          "$analyzer" manifest permissions app/build/outputs/apk/debug/*.apk > release-apk/permissions.txt
+          test "$("$analyzer" manifest version-name app/build/outputs/apk/distribution/app-distribution.apk)" = "2.0.0.26"
+          test "$("$analyzer" manifest application-id app/build/outputs/apk/distribution/app-distribution.apk)" = "ru.anviht.vpn.test"
+          "$analyzer" manifest permissions app/build/outputs/apk/distribution/*.apk > release-apk/permissions.txt
           if grep -E "android.permission.(CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" release-apk/permissions.txt; then echo "Unexpected sensitive permission in final APK"; exit 1; fi
-          "$analyzer" manifest print app/build/outputs/apk/debug/*.apk | grep 'extractNativeLibs="true"'
-          python3 tools/verify-native-packaging.py app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/*.apk release-apk/VihtVPN-2.0.0.25-universal.apk
+          "$analyzer" manifest print app/build/outputs/apk/distribution/*.apk | grep 'extractNativeLibs="true"'
+          python3 tools/verify-native-packaging.py app/build/outputs/apk/distribution/app-distribution.apk
+          cp app/build/outputs/apk/distribution/*.apk release-apk/VihtVPN-2.0.0.26-universal.apk
           sha256sum release-apk/*.apk > release-apk/SHA256SUMS.txt
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --verbose --print-certs release-apk/VihtVPN-2.0.0.25-universal.apk > release-apk/signature-verification.txt
-          "$signer" verify --min-sdk-version 21 --max-sdk-version 23 --verbose --print-certs release-apk/VihtVPN-2.0.0.25-universal.apk > release-apk/signature-v1-verification.txt
+          "$signer" verify --verbose --print-certs release-apk/VihtVPN-2.0.0.26-universal.apk > release-apk/signature-verification.txt
+          "$signer" verify --min-sdk-version 21 --max-sdk-version 23 --verbose --print-certs release-apk/VihtVPN-2.0.0.26-universal.apk > release-apk/signature-v1-verification.txt
           grep -F 'Verified using v1 scheme (JAR signing): true' release-apk/signature-v1-verification.txt
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' release-apk/signature-verification.txt
-          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' release-apk/signature-verification.txt
+          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): false' release-apk/signature-verification.txt
           expected=$(keytool -exportcert -keystore "$VIHT_TEST_KEYSTORE" -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f1)
-          actual=$(node tools/apk-signer-sha256.mjs release-apk/VihtVPN-2.0.0.25-universal.apk)
+          actual=$(node tools/apk-signer-sha256.mjs release-apk/VihtVPN-2.0.0.26-universal.apk)
           echo "Expected certificate: $expected; APK certificate: $actual"
           test "$expected" = "$actual"
           aligner=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -1)
-          "$aligner" -c -P 16 -v 4 release-apk/VihtVPN-2.0.0.25-universal.apk > release-apk/alignment-verification.txt
+          "$aligner" -c -P 16 -v 4 release-apk/VihtVPN-2.0.0.26-universal.apk > release-apk/alignment-verification.txt
           for abi in armeabi-v7a arm64-v8a x86 x86_64; do
-            unzip -Z1 release-apk/VihtVPN-2.0.0.25-universal.apk | grep "^lib/$abi/.*\.so$" > /dev/null || exit 1
+            unzip -Z1 release-apk/VihtVPN-2.0.0.26-universal.apk | grep "^lib/$abi/.*\.so$" > /dev/null || exit 1
           done
       - uses: actions/upload-artifact@v4
         with:

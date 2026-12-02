@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.anviht.installtest" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <application android:label="Installer test fixture" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".LaunchInstaller" android:exported="true" />
+    <provider android:name=".ApkProvider" android:authorities="ru.anviht.installtest.apk" android:exported="false" android:grantUriPermissions="true" />
+  </application>
+</manifest>

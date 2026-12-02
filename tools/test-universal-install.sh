@@ -13,7 +13,7 @@ case ",$abis," in
   *,armeabi-v7a,*) abi=armeabi-v7a ;;
 esac
 echo "Installation ABI override: ${abi:-system-default (no 32-bit ABI advertised)}"
-apk=app/build/outputs/apk/debug/app-debug.apk
+apk=app/build/outputs/apk/distribution/app-distribution.apk
 previous=app/build/previous-universal-22.apk
 curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.22.apk
 echo "1d4aaa88daa298141047739191b136135b1104a72a713dad31190d875bcaa125  $previous" | sha256sum --check
@@ -30,7 +30,7 @@ run_test() {
   local out
   local args=(adb shell am instrument -w -r)
   if [ -n "$abi" ]; then args+=(--abi "$abi"); fi
-  args+=(-e installScenario true -e class "$class" ru.anviht.vpn.test.test/androidx.test.runner.AndroidJUnitRunner)
+  args+=(-e upgradeFromVersion "${oldVersion:-2.0.0.22}" -e installScenario true -e class "$class" ru.anviht.vpn.test.test/androidx.test.runner.AndroidJUnitRunner)
   out=$("${args[@]}")
   printf '%s\n' "$out"
   grep -F 'OK (1 test)' <<< "$out"
@@ -42,10 +42,17 @@ run_test com.pingwin.vpn.InstallationUpgradeTest#finalApkInstallsAndActivityStar
 if [ -n "$abi" ]; then
   run_test com.pingwin.vpn.Native32BitInstallTest
 fi
-adb uninstall ru.anviht.vpn.test
-install_apk fresh "$previous"
-run_test com.pingwin.vpn.InstallationUpgradeTest#writeOldVersionMarker
-install_apk update "$apk"
-run_test com.pingwin.vpn.InstallationUpgradeTest#upgradePreservesExistingAppData
-run_test com.pingwin.vpn.InstallationUpgradeTest#finalApkInstallsAndActivityStarts
-echo 'PASS: final universal APK fresh install, native startup and signed update with preserved data'
+for oldVersion in 2.0.0.22 2.0.0.25; do
+  if [ "$oldVersion" = 2.0.0.25 ]; then
+    previous=app/build/previous-universal-25.apk
+    curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.25.apk
+    echo "c2f5c7f80c9cfca489b8dec125af625bd60b78a9182a270018e4c64f7ccc14de  $previous" | sha256sum --check
+  fi
+  adb uninstall ru.anviht.vpn.test
+  install_apk fresh "$previous"
+  run_test com.pingwin.vpn.InstallationUpgradeTest#writeOldVersionMarker
+  install_apk update "$apk"
+  run_test com.pingwin.vpn.InstallationUpgradeTest#upgradePreservesExistingAppData
+  run_test com.pingwin.vpn.InstallationUpgradeTest#finalApkInstallsAndActivityStarts
+done
+echo 'PASS: final distribution APK fresh install and signed updates from 2.0.0.22 and 2.0.0.25 with preserved data'
