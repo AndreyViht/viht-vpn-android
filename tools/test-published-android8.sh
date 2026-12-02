@@ -59,3 +59,37 @@ Path('compatibility-reports/gui-install-logcat.txt').write_text(adb('logcat','-d
 if not success:raise SystemExit('Interactive PackageInstaller did not complete installation')
 print('PASS: Android 8 GUI PackageInstaller installed the exact published universal APK')
 PY
+
+# Verify the recovery path using the first-party installer and normal confirmation.
+adb uninstall ru.anviht.vpn.test
+test -z "$(adb shell pm path ru.anviht.vpn.test | tr -d '\r')"
+adb install installer-release/Viht-Installer-1.0.apk
+adb shell appops set ru.anviht.vpn.installer REQUEST_INSTALL_PACKAGES allow
+adb shell am start -W -n ru.anviht.vpn.installer/.MainActivity
+python3 - <<'PY'
+import subprocess,time,re,xml.etree.ElementTree as ET
+from pathlib import Path
+def adb(*args):return subprocess.run(['adb',*args],capture_output=True,text=True,timeout=25)
+def tap(n):
+ b=list(map(int,re.findall(r'\d+',n.attrib.get('bounds',''))))
+ if len(b)==4:adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+success=False
+for attempt in range(75):
+ time.sleep(2)
+ if adb('shell','pm','path','ru.anviht.vpn.test').stdout.strip().startswith('package:'):success=True;break
+ adb('shell','uiautomator','dump','/sdcard/helper-ui.xml')
+ xml=adb('shell','cat','/sdcard/helper-ui.xml').stdout
+ Path('compatibility-reports/helper-last-ui.xml').write_text(xml)
+ try:nodes=list(ET.fromstring(xml).iter('node'))
+ except ET.ParseError:continue
+ texts=[n.attrib.get('text','') for n in nodes];print('Verified installer UI:',texts,flush=True)
+ if any('Установка не завершена' in t or 'Samsung отказал' in t or 'App not installed' in t for t in texts):break
+ action=next((n for n in nodes if n.attrib.get('text','').upper() in ['ПРОВЕРИТЬ И УСТАНОВИТЬ VIHT','INSTALL','SETTINGS'] and n.attrib.get('enabled')=='true'),None)
+ if action is not None:tap(action)
+time.sleep(3)
+adb('shell','screencap','-p','/sdcard/helper-install.png')
+adb('pull','/sdcard/helper-install.png','compatibility-reports/helper-install.png')
+Path('compatibility-reports/helper-install-logcat.txt').write_text(adb('logcat','-d','-v','threadtime').stdout)
+if not success:raise SystemExit('Verified Viht installer did not complete installation')
+print('PASS: first-party installer downloaded, verified and installed the identical universal APK on Android 8')
+PY

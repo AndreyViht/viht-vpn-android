@@ -18,6 +18,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Build verified Viht installer
+        env:
+          VIHT_TEST_SIGNING_KEYSTORE: ${{ secrets.VIHT_TEST_SIGNING_KEYSTORE }}
+        run: bash tools/verified-installer/build.sh
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -37,3 +41,8 @@ jobs:
         with:
           name: android8-compatibility-api${{ matrix.api }}
           path: compatibility-reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Viht-Verified-Installer
+          path: installer-release/
