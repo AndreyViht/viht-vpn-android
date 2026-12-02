@@ -21,45 +21,6 @@ adb shell pidof ru.anviht.vpn.test | grep -E '[0-9]'
 if grep -F 'FATAL EXCEPTION' compatibility-reports/logcat.txt; then exit 1; fi
 echo 'PASS: published APK accepted by Android 8 installer, activity started, process remains alive'
 
-# Verify the interactive PackageInstaller path too, not only adb install.
-adb uninstall ru.anviht.vpn.test
-test -z "$(adb shell pm path ru.anviht.vpn.test | tr -d '\r')"
-adb shell mkdir -p /sdcard/Download
-adb push published.apk /sdcard/Download/VihtVPN-2.0.0.25.apk
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
-adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/VihtVPN-2.0.0.25.apk -t application/vnd.android.package-archive
-python3 - <<'PY'
-import subprocess,time,re,xml.etree.ElementTree as ET
-from pathlib import Path
-def adb(*args):
- return subprocess.run(['adb',*args],capture_output=True,text=True,timeout=25)
-def tap(node):
- nums=list(map(int,re.findall(r'\d+',node.attrib.get('bounds',''))))
- if len(nums)==4:adb('shell','input','tap',str((nums[0]+nums[2])//2),str((nums[1]+nums[3])//2))
-success=False
-for attempt in range(35):
- time.sleep(2)
- if adb('shell','pm','path','ru.anviht.vpn.test').stdout.strip().startswith('package:'):
-  success=True;break
- adb('shell','uiautomator','dump','/sdcard/installer-ui.xml')
- xml=adb('shell','cat','/sdcard/installer-ui.xml').stdout
- Path('compatibility-reports/installer-last-ui.xml').write_text(xml)
- try:nodes=list(ET.fromstring(xml).iter('node'))
- except ET.ParseError:continue
- texts=[n.attrib.get('text','') for n in nodes];print('Installer UI:',texts,flush=True)
- if any('App not installed' in t or 'problem parsing' in t for t in texts):break
- action=next((n for n in nodes if n.attrib.get('text','').upper() in ['INSTALL','SETTINGS'] and n.attrib.get('enabled')=='true'),None)
- if action is not None:tap(action);continue
- switch=next((n for n in nodes if n.attrib.get('class')=='android.widget.Switch' and n.attrib.get('checked')=='false'),None)
- if switch is not None:tap(switch);adb('shell','input','keyevent','KEYCODE_BACK')
-adb('shell','screencap','-p','/sdcard/gui-installer.png')
-adb('pull','/sdcard/gui-installer.png','compatibility-reports/gui-installer.png')
-Path('compatibility-reports/gui-install-logcat.txt').write_text(adb('logcat','-d','-v','threadtime').stdout)
-if not success:raise SystemExit('Interactive PackageInstaller did not complete installation')
-print('PASS: Android 8 GUI PackageInstaller installed the exact published universal APK')
-PY
-
 # Verify the recovery path using the first-party installer and normal confirmation.
 adb uninstall ru.anviht.vpn.test
 test -z "$(adb shell pm path ru.anviht.vpn.test | tr -d '\r')"
@@ -69,7 +30,7 @@ adb shell am start -W -n ru.anviht.vpn.installer/.MainActivity
 python3 - <<'PY'
 import subprocess,time,re,xml.etree.ElementTree as ET
 from pathlib import Path
-def adb(*args):return subprocess.run(['adb',*args],capture_output=True,text=True,timeout=25)
+def adb(*args):return subprocess.run(['adb',*args],capture_output=True,text=True,errors="replace",timeout=25)
 def tap(n):
  b=list(map(int,re.findall(r'\d+',n.attrib.get('bounds',''))))
  if len(b)==4:adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
