@@ -48,6 +48,10 @@ for attempt in range(75):
  action=next((n for n in nodes if n.attrib.get('text','').upper() in ['ПРОВЕРИТЬ И УСТАНОВИТЬ VIHT','INSTALL','SETTINGS'] and n.attrib.get('enabled')=='true'),None)
  if action is not None:tap(action)
 time.sleep(3)
+adb('shell','uiautomator','dump','/sdcard/helper-result.xml')
+result=adb('shell','cat','/sdcard/helper-result.xml').stdout
+Path('compatibility-reports/helper-result.xml').write_text(result)
+if success and 'Viht установлен' not in result:raise SystemExit('Installation succeeded but result was not shown')
 adb('shell','screencap','-p','/sdcard/helper-install.png')
 adb('pull','/sdcard/helper-install.png','compatibility-reports/helper-install.png')
 Path('compatibility-reports/helper-install-logcat.txt').write_text(adb('logcat','-d','-v','threadtime').stdout)

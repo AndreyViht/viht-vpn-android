@@ -57,7 +57,10 @@ public class MainActivity extends Activity {
     @Override public void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); readResult(); }
     private void readResult() {
         String result=getSharedPreferences("install",0).getString("result",null);
-        if(result!=null) show(result);
+        if(result!=null) { busy=false; install.setEnabled(true); show(result); }
+        else if(getSharedPreferences("install",0).getBoolean("pending",false)) {
+            busy=true; install.setEnabled(false); show("Файл проверен. Ожидается результат системной установки Viht.");
+        }
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(Color.WHITE);t.setPadding(0,dp(8),0,dp(8));return t;}
@@ -69,7 +72,7 @@ public class MainActivity extends Activity {
             show("Разрешите установку из этого источника. Затем вернитесь и нажмите «Проверить и установить Viht».");
             startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));return;
         }
-        busy=true;install.setEnabled(false);getSharedPreferences("install",0).edit().remove("result").apply();
+        busy=true;install.setEnabled(false);getSharedPreferences("install",0).edit().remove("result").putBoolean("pending",false).apply();
         new Thread(() -> {
             File apk=new File(getCacheDir(),"viht-verified.apk");int sessionId=-1;
             try{
@@ -109,13 +112,16 @@ public class MainActivity extends Activity {
                     int flags=PendingIntent.FLAG_UPDATE_CURRENT;if(Build.VERSION.SDK_INT>=31)flags|=0x02000000;
                     PendingIntent pending=PendingIntent.getBroadcast(this,sessionId,result,flags);
                     show("Размер, SHA-256 и подпись подтверждены.\nПодтвердите установку в системном окне Samsung.");
+                    getSharedPreferences("install",0).edit().putBoolean("pending",true).commit();
                     session.commit(pending.getIntentSender());sessionId=-1;
                 }
             }catch(Exception e){
                 String result="Установка не завершена.\n"+Build.MODEL+" · Android "+Build.VERSION.RELEASE+"\n"+e.getClass().getSimpleName()+": "+e.getMessage();
-                getSharedPreferences("install",0).edit().putString("result",result).apply();show(result);
+                getSharedPreferences("install",0).edit().putString("result",result).putBoolean("pending",false).apply();show(result);
                 if(sessionId!=-1)try{getPackageManager().getPackageInstaller().abandonSession(sessionId);}catch(Exception ignored){}
-            }finally{apk.delete();busy=false;runOnUiThread(() -> install.setEnabled(true));}
+            }finally{apk.delete();runOnUiThread(() -> {
+                busy=getSharedPreferences("install",0).getBoolean("pending",false);install.setEnabled(!busy);
+            });}
         },"Viht-verified-install").start();
     }
 }
