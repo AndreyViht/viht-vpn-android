@@ -42,11 +42,11 @@ run_test com.pingwin.vpn.InstallationUpgradeTest#finalApkInstallsAndActivityStar
 if [ -n "$abi" ]; then
   run_test com.pingwin.vpn.Native32BitInstallTest
 fi
-for oldVersion in 2.0.0.22 2.0.0.25; do
-  if [ "$oldVersion" = 2.0.0.25 ]; then
-    previous=app/build/previous-universal-25.apk
-    curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.25.apk
-    echo "c2f5c7f80c9cfca489b8dec125af625bd60b78a9182a270018e4c64f7ccc14de  $previous" | sha256sum --check
+for oldVersion in 2.0.0.22 2.0.0.26; do
+  if [ "$oldVersion" = 2.0.0.26 ]; then
+    previous=app/build/previous-universal-26.apk
+    curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.26.apk
+    echo "f86280e7acfa720bcfc011fc0aed4f55dfd10a2b810a5945136d289770b966de  $previous" | sha256sum --check
   fi
   adb uninstall ru.anviht.vpn.test
   install_apk fresh "$previous"
@@ -55,4 +55,4 @@ for oldVersion in 2.0.0.22 2.0.0.25; do
   run_test com.pingwin.vpn.InstallationUpgradeTest#upgradePreservesExistingAppData
   run_test com.pingwin.vpn.InstallationUpgradeTest#finalApkInstallsAndActivityStarts
 done
-echo 'PASS: final distribution APK fresh install and signed updates from 2.0.0.22 and 2.0.0.25 with preserved data'
+echo 'PASS: final distribution APK fresh install and signed updates from 2.0.0.22 and 2.0.0.26 with preserved data'

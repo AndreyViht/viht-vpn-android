@@ -67,8 +67,8 @@ PY
 }
 install_from_gui
 adb uninstall ru.anviht.vpn.test
-curl --fail --location --retry 3 --max-time 180 -o app/build/previous25.apk https://anviht.ru/download/VihtVPN-Android-2.0.0.25.apk
-echo 'c2f5c7f80c9cfca489b8dec125af625bd60b78a9182a270018e4c64f7ccc14de  app/build/previous25.apk' | sha256sum --check
-adb install app/build/previous25.apk
+curl --fail --location --retry 3 --max-time 180 -o app/build/previous26.apk https://anviht.ru/download/VihtVPN-Android-2.0.0.26.apk
+echo 'f86280e7acfa720bcfc011fc0aed4f55dfd10a2b810a5945136d289770b966de  app/build/previous26.apk' | sha256sum --check
+adb install app/build/previous26.apk
 install_from_gui
 echo 'PASS: final APK fresh install and signed upgrade through Android 8 GUI installer'
