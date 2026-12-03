@@ -182,8 +182,8 @@ class CoreStartupTest {
         assertEquals("https://anviht.ru/auth", base)
         val headers = mapOf("apikey" to config.getString("anonKey"), "Connection" to "close")
         val user = VihtHttp.request(base + "/user", headers = headers)
-        assertEquals(401, user.status)
-        assertTrue(JSONObject(user.body).has("error_code"))
+        assertEquals(403, user.status)
+        assertEquals("bad_jwt", JSONObject(user.body).getString("error_code"))
         val refresh = VihtHttp.request(base + "/token?grant_type=refresh_token", "POST", headers,
             JSONObject().put("refresh_token", "invalid-connectivity-probe").toString())
         assertEquals(400, refresh.status)
