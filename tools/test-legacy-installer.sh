@@ -67,7 +67,7 @@ PY
 }
 install_from_gui
 adb uninstall ru.anviht.vpn.test
-curl --fail --location --retry 3 --max-time 180 -o app/build/previous26.apk https://anviht.ru/download/VihtVPN-Android-2.0.0.26.apk
+curl --fail --location --retry 3 --max-time 180 -o app/build/previous26.apk https://github.com/AndreyViht/viht-vpn-android/releases/download/v2.0.0.26/VihtVPN-Android-2.0.0.26.apk
 echo 'f86280e7acfa720bcfc011fc0aed4f55dfd10a2b810a5945136d289770b966de  app/build/previous26.apk' | sha256sum --check
 adb install app/build/previous26.apk
 install_from_gui

@@ -15,7 +15,7 @@ esac
 echo "Installation ABI override: ${abi:-system-default (no 32-bit ABI advertised)}"
 apk=app/build/outputs/apk/distribution/app-distribution.apk
 previous=app/build/previous-universal-22.apk
-curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.22.apk
+curl --fail --location --retry 3 --max-time 180 -o "$previous" https://github.com/AndreyViht/viht-vpn-android/releases/download/v2.0.0.22/VihtVPN-Android-2.0.0.22.apk
 echo "1d4aaa88daa298141047739191b136135b1104a72a713dad31190d875bcaa125  $previous" | sha256sum --check
 install_apk() {
   local mode=$1 file=$2
@@ -45,7 +45,7 @@ fi
 for oldVersion in 2.0.0.22 2.0.0.26; do
   if [ "$oldVersion" = 2.0.0.26 ]; then
     previous=app/build/previous-universal-26.apk
-    curl --fail --location --retry 3 --max-time 180 -o "$previous" https://anviht.ru/download/VihtVPN-Android-2.0.0.26.apk
+    curl --fail --location --retry 3 --max-time 180 -o "$previous" https://github.com/AndreyViht/viht-vpn-android/releases/download/v2.0.0.26/VihtVPN-Android-2.0.0.26.apk
     echo "f86280e7acfa720bcfc011fc0aed4f55dfd10a2b810a5945136d289770b966de  $previous" | sha256sum --check
   fi
   adb uninstall ru.anviht.vpn.test
