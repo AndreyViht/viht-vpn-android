@@ -333,7 +333,7 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
         scope.launch {
             try {
                 val reply = VihtHttp.request(
-                    "https://raupcrooynbdkfhclwak.supabase.co/functions/v1/$provider-android-session",
+                    "https://anviht.ru/api/$provider-android-session",
                     "POST",
                     headers,
                     body.toString(),
