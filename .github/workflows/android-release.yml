@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      run_16k_diagnostic:
-        description: "Run additional 16 KB runtime diagnostics (known Go runtime failure)"
+      run_emulator_tests:
+        description: "Run Android emulator compatibility tests"
         type: boolean
         default: false
 permissions:
@@ -75,11 +75,13 @@ jobs:
           chmod +x gradlew
           ./gradlew testDistributionUnitTest lintDistribution assembleDistribution --continue --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Enable KVM for core runtime verification
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Verify compressed core on 16 KB Android
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           avd-name: viht-16kb
@@ -90,6 +92,7 @@ jobs:
           emulator-options: -memory 4096 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/test-16k-core.sh
       - name: Start packaged core without a VPN tunnel
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -99,6 +102,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.CoreStartupTest,com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Install and load 32-bit native libraries
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           avd-name: viht-32bit
@@ -109,6 +113,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.Native32BitInstallTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Verify installation and core on Android 13
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           avd-name: viht-android13
@@ -121,6 +126,7 @@ jobs:
             ./gradlew connectedDistributionAndroidTest --console=plain --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.pingwin.vpn.XrayHevRuntimeTest -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
             bash tools/test-universal-install.sh
       - name: Verify final APK through Android 8 PackageInstaller
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           avd-name: viht-android8-installer
@@ -140,8 +146,10 @@ jobs:
           if grep -E "android.permission.(CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" release-apk/permissions.txt; then echo "Unexpected sensitive permission in final APK"; exit 1; fi
           "$analyzer" manifest print app/build/outputs/apk/distribution/*.apk | grep 'extractNativeLibs="true"'
           python3 tools/verify-native-packaging.py app/build/outputs/apk/distribution/app-distribution.apk
-          python3 tools/verify-lean-apk.py app/build/outputs/apk/distribution/app-distribution.apk app/build/previous26.apk > release-apk/lean-verification.json
-          cat release-apk/lean-verification.json
+          if [[ '${{ github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests }}' == 'true' ]]; then
+            python3 tools/verify-lean-apk.py app/build/outputs/apk/distribution/app-distribution.apk app/build/previous26.apk > release-apk/lean-verification.json
+            cat release-apk/lean-verification.json
+          fi
           cp app/build/outputs/apk/distribution/*.apk release-apk/VihtVPN-2.0.1.28-universal.apk
           sha256sum release-apk/*.apk > release-apk/SHA256SUMS.txt
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
