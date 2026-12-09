@@ -44,6 +44,7 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
 
     @JavascriptInterface fun request(id: String, method: String, arguments: String) {
         if (closed || !activity.isTrustedPage || id.length > 160 || arguments.length > 256_000) return
+        val requestEpoch = AndroidSessionStore.sessionEpoch()
         scope.launch {
             try {
                 val args = JSONArray(arguments)
@@ -169,10 +170,14 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                     "openBatterySettings" -> { openIntent(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + activity.packageName))); ok() }
                     "openVpnSettings" -> { openIntent(Intent(Settings.ACTION_VPN_SETTINGS)); ok() }
                     "openNotificationSettings" -> { openIntent(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)); ok() }
+                    "paymentTelemetry" -> { AndroidPaymentTelemetry.report(activity, args.getJSONObject(0), requestEpoch); ok() }
                     "openPayment" -> {
                         val url = args.getString(0)
                         require(PlategaCheckout.isEntry(url)) { "Недопустимая ссылка оплаты" }
-                        openIntent(Intent(activity, PaymentActivity::class.java).putExtra("paymentUrl", url).putExtra("paymentLabel", args.optString(1))); ok()
+                        val attemptId = args.optString(2).takeIf(AndroidPaymentTelemetry::validAttempt).orEmpty()
+                        openIntent(Intent(activity, PaymentActivity::class.java).putExtra("paymentUrl", url)
+                            .putExtra("paymentLabel", args.optString(1)).putExtra("paymentAttempt", attemptId)
+                            .putExtra("paymentEpoch", requestEpoch)); ok()
                     }
                     "openExternal" -> {
                         val url = Uri.parse(args.getString(0)); require(url.scheme in setOf("https", "http")) { "Недопустимая ссылка" }

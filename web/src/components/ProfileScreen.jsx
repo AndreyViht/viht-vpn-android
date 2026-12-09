@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import SocialIcon from './SocialIcon';
 import {useAndroidConfirmation} from './AndroidActionSheet';
+import { reportAndroidPayment } from '../services/paymentTelemetry';
 import { readLocalPayments, paymentRecordsEvent } from '../services/paymentTracking';
 import { fetchPayments, fetchAppPaymentStatus, resetSubscriptionKeys } from '../services/api';
 import { fixMojibake, t } from '../utils/i18n';
@@ -93,6 +94,8 @@ function ProfileScreen({
   },[activeTab,token,loadPayments]);
   const resumePayment = async payment => {
     setResumingPayment(payment.label);
+    const info = {kind: payment.product, price: payment.price, days: payment.days};
+    reportAndroidPayment(payment.attemptId, 'pay_pressed', info);
     try {
       const result = await fetchAppPaymentStatus(token,payment.label);
       if (!result.ok) throw Error(result.error || 'Не удалось проверить статус платежа.');
@@ -101,7 +104,8 @@ function ProfileScreen({
         showToast(result.data?.status === 'processing' ? 'Платёж получен. Ожидаем зачисление.' : 'Статус платежа изменился. Обновляем историю.');
         return;
       }
-      const launch = await window.electronAPI?.openPayment?.(payment.paymentUrl,payment.label);
+      const launch = await window.electronAPI?.openPayment?.(payment.paymentUrl,payment.label,payment.attemptId).catch(() => null);
+      reportAndroidPayment(payment.attemptId, launch?.ok ? 'handoff_sent' : 'handoff_failed', launch?.ok ? info : {...info, reason: 'handoff_failed'});
       if (!launch?.ok) throw Error(launch?.error || 'Не удалось открыть оплату.');
     } catch (error) { showToast(error.message,true); }
     finally { setResumingPayment(null); }

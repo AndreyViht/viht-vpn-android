@@ -29,8 +29,16 @@ import androidx.core.view.WindowInsetsCompat
 /** Isolated provider surface: no Viht JavaScript interface, owner token or account cookies. */
 class PaymentActivity : ComponentActivity() {
     private lateinit var payment: WebView
-    private var formReady = false
-    private var loadEpoch = 0
+    private var formFailed = false
+    private var externalLaunched = false
+    private var returnLogged = false
+    private fun report(event: String, reason: String? = null) {
+        AndroidPaymentTelemetry.showEvent(this, intent.getStringExtra("paymentAttempt").orEmpty(),
+            intent.getLongExtra("paymentEpoch", -1), event, reason)
+    }
+    private fun reportReturn() {
+        if (!returnLogged) { returnLogged = true; report("returned") }
+    }
     private var loadWarning: Runnable? = null
     companion object {
         fun isPaymentEntry(value: String): Boolean = PlategaCheckout.isEntry(value)
@@ -60,17 +68,20 @@ class PaymentActivity : ComponentActivity() {
             visibility = android.view.View.GONE
             setOnClickListener {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl)).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                    .onFailure { message.text = "Браузер недоступен." }
+                    .onSuccess { externalLaunched = true; returnLogged = false }
+                    .onFailure { report("handoff_failed", "browser_unavailable"); message.text = "Браузер недоступен." }
             }
         }
         root.addView(external)
         fun submitCheckout() {
             loadWarning?.let { payment.removeCallbacks(it) }
+            formFailed = false
             message.text = ""
             external.visibility = android.view.View.GONE
             progress.visibility = android.view.View.VISIBLE
             payment.loadUrl(currentUrl)
             loadWarning = Runnable {
+                if (!formFailed) report("handoff_failed", "form_load_timeout")
                 progress.visibility = android.view.View.GONE
                 message.text = "Форма долго загружается. Нажмите здесь для повтора."
                 external.visibility = android.view.View.VISIBLE
@@ -99,7 +110,7 @@ class PaymentActivity : ComponentActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest): Boolean {
                     val uri = request.url
-                    if (uri.scheme == "https" && uri.host == "anviht.ru" && (uri.path == "/payment/android-return" || uri.path == "/lk/cabinet")) { message.text = "Проверяем зачисление оплаты…"; return true }
+                    if (uri.scheme == "https" && uri.host == "anviht.ru" && (uri.path == "/payment/android-return" || uri.path == "/lk/cabinet")) { reportReturn(); message.text = "Проверяем зачисление оплаты…"; return true }
                     if (uri.scheme == "https") return false
                     if (request.isForMainFrame) {
                         val parsed=if(uri.scheme=="intent") runCatching { Intent.parseUri(uri.toString(),Intent.URI_INTENT_SCHEME) }.getOrNull() else null
@@ -109,7 +120,9 @@ class PaymentActivity : ComponentActivity() {
                         if (BankLinkPolicy.supportedScheme(target.scheme) || (bankPackage!=null && BankLinkPolicy.safeFallback(target.toString()))) {
                             // Never forward incoming components, selectors, actions or permission flags.
                             runCatching { startActivity(Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE).apply { if(bankPackage!=null)setPackage(bankPackage) }) }
+                                .onSuccess { externalLaunched = true; returnLogged = false }
                                 .onFailure {
+                                    report("handoff_failed", "bank_app_unavailable")
                                     if (BankLinkPolicy.safeFallback(fallback)) { view?.loadUrl(fallback!!); message.text="Приложение банка не найдено. Открыта веб-страница подтверждения." }
                                     else message.text="Приложение банка недоступно. Выберите другой способ оплаты."
                                 }
@@ -118,14 +131,23 @@ class PaymentActivity : ComponentActivity() {
                     }
                     return true
                 }
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    if (!formFailed && url != null && PlategaCheckout.isEntry(url)) {
+                        loadWarning?.let { view?.removeCallbacks(it) }
+                    }
+                }
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
                     if (request?.isForMainFrame == true) {
+                        formFailed = true; loadWarning?.let { view?.removeCallbacks(it) }
+                        report("handoff_failed", "form_load_error")
                         progress.visibility = android.view.View.GONE
                         message.text = "Не удалось загрузить оплату. Нажмите здесь для повтора или закройте окно."
                     }
                 }
                 override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceResponse?) {
                     if (request?.isForMainFrame == true) {
+                        formFailed = true; loadWarning?.let { view?.removeCallbacks(it) }
+                        report("handoff_failed", "form_http_error")
                         progress.visibility = android.view.View.GONE
                         message.text = "Платёжный сервис временно недоступен. Нажмите здесь, чтобы повторить."
                     }
@@ -152,6 +174,14 @@ class PaymentActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null || payment.restoreState(savedInstanceState) == null) submitCheckout()
+    }
+    override fun onResume() {
+        super.onResume()
+        if (externalLaunched) { externalLaunched = false; reportReturn() }
+    }
+    override fun finish() {
+        reportReturn()
+        super.finish()
     }
     override fun onSaveInstanceState(outState: Bundle) { payment.saveState(outState); super.onSaveInstanceState(outState) }
     override fun onDestroy() { if (::payment.isInitialized) { loadWarning?.let { payment.removeCallbacks(it) }; payment.stopLoading(); payment.destroy() }; super.onDestroy() }
