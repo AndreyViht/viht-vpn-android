@@ -3,7 +3,8 @@ import {motion, useReducedMotion} from 'framer-motion';
 import {Activity, Check, RefreshCw, Pause, Play, ArrowDownUp} from 'lucide-react';
 import CountryFlag from './CountryFlag';
 import {getServerCountry} from '../services/servers';
-import './ServersLive.css';
+import {ChevronRight, Zap, Globe2} from 'lucide-react';
+import {WinterSky,WinterBadge} from './Winter';
 
 function serverName(name) {
   return String(name || '').replace(/[\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF]/g, '').replace(/^(DE|NL|SE|RU|EU)\s+/i, '').replace(/^[-–—•\s]+/, '').trim();
@@ -114,60 +115,55 @@ export default React.memo(function ServersScreen({accessDisabled=false,servers=[
     }
   };
   const busy = syncing || refreshingKeys;
-  return <section className="fluent-page viht-server-page">
-    <header className="viht-server-heading">
-      <h1>{english ? 'Servers' : 'Серверы'}</h1>
-      <p>{english ? 'Choose your connection location' : 'Выберите, через какую локацию подключаться'}</p>
-    </header>
-    {accessDisabled && <p role="alert" className="guest-access-notice">Доступ отключён владельцем подписки</p>}
-    <div className="viht-server-actions">
-      <button type="button" className="viht-server-action" aria-pressed={live} disabled={accessDisabled} onClick={()=>setLive(value=>!value)}>
-        <span className="viht-server-action-icon"><Activity size={19}/></span>
-        <span><strong>{english ? 'Live ping' : 'Живой пинг'}</strong><small>{live ? (english ? 'Every 3 seconds · TCP' : 'Каждые 3 секунды · TCP') : (english ? 'Paused' : 'Приостановлен')}</small></span>
-        {live ? <Pause size={14}/> : <Play size={14}/>}
-      </button>
-      <button type="button" className="viht-server-action" disabled={busy} aria-busy={busy} onClick={synchronize}>
-        <span className="viht-server-action-icon"><RefreshCw size={19} className={busy?'spinning':''}/></span>
-        <span><strong>{busy ? (english ? 'Updating…' : 'Обновляем…') : (english ? 'Sync' : 'Синхронизация')}</strong><small>{syncTime ? new Date(syncTime).toLocaleTimeString(english?'en-GB':'ru-RU',{hour:'2-digit',minute:'2-digit'}) : (english ? 'From your subscription' : 'Из вашей подписки')}</small></span>
-      </button>
+  const unit=english?' ms':' мс';
+  const canPick=live&&best&&!accessDisabled;
+  return <section className="frost frostServers">
+    <div className="frostSummary">
+      <WinterSky compact/>
+      <header><h1>{english?'Servers':'Серверы'}</h1><span>{servers.length}</span>
+        <button type="button" className="frostRefresh" disabled={busy||accessDisabled} onClick={synchronize} aria-busy={busy} aria-label={english?'Refresh servers':'Обновить серверы'}>
+          <RefreshCw size={19} className={busy?'frostSpin':''}/>
+        </button>
+      </header>
+      {!!servers.length&&<button type="button" className="frostBest" disabled={!canPick} onClick={()=>canPick&&onSelectServer(best.server)}>
+        <WinterBadge active={!!canPick}/>
+        <span><small>{english?'Best server':'Лучший сервер'}</small>
+          <b>{canPick?serverName(best.server.name):!live?(english?'Ping paused':'Пинг на паузе'):(english?'Measuring…':'Измеряем…')}</b></span>
+        {canPick&&<strong>{Math.round(best.score)}{unit}</strong>}<ChevronRight size={17}/>
+      </button>}
     </div>
-    {servers.length > 0 && <button type="button" className="viht-server-action viht-best-server" disabled={accessDisabled || !live || !best} onClick={()=>onSelectServer(best.server)}>
-      <span className="viht-server-action-icon"><ArrowDownUp size={19}/></span>
-      <span><strong>{english ? 'Best server' : 'Лучший сервер'}</strong><small>{live && best ? serverName(best.server.name) + ' · ' + Math.round(best.score) + (english ? ' ms' : ' мс') : (english ? 'Waiting for recent measurements' : 'Ждём свежих замеров')}</small></span>
-    </button>}
-    {syncResult && <p className="viht-server-feedback" role="status">{syncResult}</p>}
-    {error && <p className="viht-server-feedback" role="status">{error}</p>}
-    <div className="viht-server-list">
+    <div className="frostControls">
+      <button type="button" aria-pressed={live} onClick={()=>setLive(v=>!v)} disabled={accessDisabled}>
+        <Activity size={17} className={measuring&&live?'frostPulse':''}/>{live?(english?'Live ping':'Живой пинг'):(english?'Resume ping':'Включить пинг')}
+        {live?<Pause size={13}/>:<Play size={13}/>}
+      </button>
+      <span>{syncTime?new Date(syncTime).toLocaleTimeString(english?'en-GB':'ru-RU',{hour:'2-digit',minute:'2-digit'}):live?(english?'Every 3 s':'Каждые 3 с'):(english?'Paused':'Пауза')}</span>
+    </div>
+    {accessDisabled&&<p role="alert" className="frostNotice">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}
+    {(error||syncResult)&&<p className="frostNotice" role="status">{error||syncResult}</p>}
+    <div className="frostList">
       {servers.map((server,index)=>{
         const selected=server.id===currentServer?.id;
-        const sample=samples[server.id];
-        const ping=sample?.ping;
-        const reachable=Number.isFinite(ping);
-        const quality=!sample?'pending':!reachable?'unreachable':ping<80?'fast':ping<160?'normal':'slow';
-        const status=selected ? connectionState==='connected' ? (english?'Connected':'Подключено') : connectionState==='connecting' ? (english?'Connecting…':'Подключаемся…') : (english?'Selected':'Выбран') : (english?'Tap to select':'Нажмите для выбора');
-        const history=sample?.history || [];
-        const maximum=Math.max(100,...history.filter(Number.isFinite));
-        return <motion.button type="button" className={`viht-server-item ${selected?'is-selected':''}`} key={server.id} aria-pressed={selected} disabled={accessDisabled} onClick={()=>onSelectServer(server)}
-          initial={{opacity:0,y:reduced?0:10}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.28,delay:reduced?0:Math.min(index*.04,.2)}} whileTap={reduced?undefined:{scale:.985}}>
-          <span className="viht-server-flag"><CountryFlag country={getServerCountry(server)}/></span>
-          <span className="viht-server-info"><strong>{serverName(server.name)}</strong><small>{status}</small>
-            {(server.isLte || server.isYouTubeNoAds) && <span className="viht-server-feature">{server.isLte?'LTE':''}{server.isLte&&server.isYouTubeNoAds?' · ':''}{server.isYouTubeNoAds?'YouTube':''}</span>}
-          </span>
-          <span className={`viht-server-latency quality-${quality}`}>
-            <strong>{sample ? reachable ? <>{ping}<small>{english?'ms':'мс'}</small></> : (english?'No response':'Нет ответа') : '—'}</strong>
-            <span className="viht-ping-history" aria-hidden="true">{Array.from({length:12},(_,i)=>{
-              const value=history[i-(12-history.length)];
-              return <i key={i} style={{height:value==null?'3px':Math.max(4,Math.round(value/maximum*18))+'px',opacity:value == null ? .2 : .8}}/>;
+        const sample=samples[server.id],ping=sample?.ping,ok=Number.isFinite(ping);
+        const history=sample?.history?.slice(-10)||[];
+        const max=Math.max(80,...history.filter(Number.isFinite));
+        const status=connectionState==='connected'?(english?'Connected':'Подключено'):connectionState==='connecting'?(english?'Connecting…':'Подключаем…'):(english?'Selected':'Выбран');
+        const extras=[server.isLte&&'LTE',server.isYouTubeNoAds&&'YouTube',selected&&status].filter(Boolean).join(' · ');
+        return <motion.button type="button" className="frostRow" key={server.id} aria-pressed={selected} disabled={accessDisabled} onClick={()=>onSelectServer(server)}
+          initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.26,delay:Math.min(.035*index,.18)}} whileTap={reduced?undefined:{scale:.975}}>
+          <span className="frostFlag"><CountryFlag country={getServerCountry(server)}/></span>
+          <span className="frostName"><b>{serverName(server.name)||server.name}</b>{extras&&<small>{extras}</small>}</span>
+          <span className="frostPing" data-speed={!live||!ok?'off':ping<80?'good':ping<160?'fair':'slow'}>
+            <b>{!live?(english?'Paused':'Пауза'):!sample?'…':ok?Math.round(ping)+unit:(english?'No reply':'Нет ответа')}</b>
+            <span aria-hidden="true">{Array.from({length:10},(_,i)=>{
+              const v=history[history.length-10+i];
+              return <i key={i} style={{height:Number.isFinite(v)?4+Math.round(v/max*12):3,opacity:v==null ? .23 : .85}}/>
             })}</span>
-            {sample && <time className="viht-ping-timestamp" dateTime={new Date(sample.at).toISOString()}>{new Date(sample.at).toLocaleTimeString(english?'en-GB':'ru-RU')}</time>}
-            <small>{!live ? (english?'Paused':'Пауза') : !sample ? (english?'Measuring…':'Измеряем…') : reachable ? ping<80?(english?'Low latency':'Быстрый отклик'):ping<160?(english?'Normal latency':'Обычный отклик'):(english?'High latency':'Высокая задержка') : (english?'Checking again':'Проверяем снова')}</small>
           </span>
-          <span className="viht-server-check" aria-hidden="true">{selected&&<Check size={15}/>}</span>
-        </motion.button>;
+          <span className="frostCheck">{selected&&<Check size={14}/>}</span>
+        </motion.button>
       })}
     </div>
-    {!servers.length && <div className="viht-server-empty"><ArrowDownUp size={26}/><strong>{english?'No available servers':'Нет доступных серверов'}</strong><p>{english?'Sync to load your subscription.':'Нажмите «Синхронизация», чтобы получить серверы из подписки.'}</p></div>}
-    {!!servers.length && <p className="viht-server-footnote">{english?'Shows the median of recent TCP probes. Bars show individual probes.':'Число показывает медиану недавних TCP-замеров. Столбцы показывают отдельные замеры.'}{live&&measuring?' · '+(english?'Measuring':'Измеряем'):''}</p>}
+    {!servers.length&&<div className="frostEmpty"><Globe2 size={32}/><b>{english?'No servers':'Нет серверов'}</b><button type="button" onClick={synchronize} disabled={busy||accessDisabled}>{english?'Refresh list':'Обновить список'}</button></div>}
   </section>;
 });
-

@@ -2,9 +2,12 @@ import React, {useEffect, useState} from 'react';
 import {motion, AnimatePresence, useReducedMotion} from 'framer-motion';
 import {Power, ShieldCheck, ArrowDown, ArrowUp, ArrowUpRight, Loader2, CreditCard, AlertTriangle, RotateCw} from 'lucide-react';
 import {SessionTimer, TransferValue, PhoneTrafficDetails} from './LiveVpnValues';
-import './MinimalHome.css';
+import {ChevronRight, CalendarDays, Snowflake} from 'lucide-react';
+import CountryFlag from './CountryFlag';
+import {getServerCountry} from '../services/servers';
+import {WinterSky} from './Winter';
 
-export default function MainVpnScreen({accessDisabled=false, user, currentServer, connectionState, connectedAt, connectionError, reconnecting = false, onToggleConnection, onRenew, lang='ru'}) {
+export default function MainVpnScreen({accessDisabled=false, user, currentServer, connectionState, connectedAt, connectionError, reconnecting = false, onToggleConnection, onOpenServerSelector, onRenew, lang='ru'}) {
   const reduced = useReducedMotion();
   const connected = connectionState === 'connected';
   const pending = ['connecting', 'disconnecting'].includes(connectionState);
@@ -23,52 +26,44 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
   }, []);
   const expires = user?.subscription_expires_at ? new Date(user.subscription_expires_at).getTime() : null;
   const hours = expires ? Math.max(0, Math.floor((expires - Date.now()) / 3600000)) : Number(user?.subscription_days_left || 0) * 24 + Number(user?.subscription_hours_left || 0);
-  const validity = hours > 0 ? Math.floor(hours / 24) + (english ? ' d ' : ' дн. ') + hours % 24 + (english ? ' h' : ' ч.') : (english ? 'Expired' : 'Истекла');
+  const validity = expires && expires>Date.now() && hours===0 ? (english?'< 1 h':'< 1 ч.') : hours > 0 ? Math.floor(hours / 24) + (english ? ' d ' : ' дн. ') + hours % 24 + (english ? ' h' : ' ч.') : (english ? 'Expired' : 'Истекла');
 
 
-  return <section className="viht-minimal-home">
-    {accessDisabled && <p className="viht-home-notice" role="alert">Доступ отключён владельцем подписки</p>}
-    <div className="viht-home-stage">
-      <motion.button type="button"
-        className={`viht-connect-orb state-${connectionState}`}
-        disabled={pending || accessDisabled || (!connected && !currentServer)}
-        onClick={() => { void window.electronAPI?.vpnHaptic?.()?.catch?.(() => {}); onToggleConnection?.(); }}
-        aria-label={connected ? (english ? 'Disconnect VPN' : 'Отключить VPN') : label}
-        aria-busy={pending}
-        whileTap={reduced ? undefined : {scale: .96}}
-        transition={{type:'spring', stiffness:300, damping:26}}>
-        <span className="viht-orb-halo" aria-hidden="true"/>
-        <span className="viht-orb-rim" aria-hidden="true"/>
-        <span className="viht-orb-content">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.span className="viht-orb-icon" key={reconnecting && pending ? 'reconnecting' : connectionState}
-              initial={{opacity:0, y:reduced ? 0 : 8}} animate={{opacity:1, y:0}}
-              exit={{opacity:0, y:reduced ? 0 : -6}} transition={{duration:reduced ? 0 : .18}}>
-              {pending ? (reconnecting ? <RotateCw className="viht-home-spinner" size={30}/> : <Loader2 className="viht-home-spinner" size={30}/>) : connected ? <ShieldCheck size={32}/> : connectionState === 'error' ? <AlertTriangle size={30}/> : <Power size={32}/>}
-            </motion.span>
-          </AnimatePresence>
-          <span className="viht-orb-label" aria-live="polite">{label}</span>
-          <span className="viht-orb-timer">
-            {connected ? <SessionTimer connectedAt={connectedAt}/> : pending ? '•••' : 'VPN'}
+  const state = connected?'online':pending?'pending':connectionState==='error'?'failed':'idle';
+  const location = currentServer?.name?.replace(/^[🇦-🇿]{2}\s*/u,'') || (english?'Choose server':'Выбрать сервер');
+  return <section className={'frost frostHome '+state}>
+    <div className="frostScene">
+      <WinterSky/>
+      <div className="frostTop"><Snowflake size={17}/>Viht VPN<span className="frostDot"/><span>{connected?(english?'Protected':'Защищено'):pending?label:(english?'VPN off':'VPN выключен')}</span></div>
+      <div className="frostStage">
+        <motion.button type="button" className="frostOrb" aria-label={connected?(english?'Disconnect VPN':'Отключить VPN'):label}
+          disabled={pending||accessDisabled||(!connected&&!currentServer)} aria-busy={pending}
+          whileTap={reduced?undefined:{scale:.94}} transition={{type:'spring',stiffness:340,damping:21}}
+          onClick={()=>{void window.electronAPI?.vpnHaptic?.()?.catch?.(()=>{});onToggleConnection?.()}}>
+          <span className="frostRing" aria-hidden="true"/>
+          <span key={state} className="frostPower">
+            {pending?<Loader2 size={37} className="frostSpin"/>:connected?<ShieldCheck size={34}/>:connectionState==='error'?<RotateCw size={34}/>:<Power size={42}/>}
           </span>
-          <span className={`viht-orb-speeds ${connected ? 'is-visible' : ''}`}>
-            <span><ArrowDown size={12}/>{connected ? <TransferValue field="speedDown"/> : '—'}</span>
-            <span><ArrowUp size={12}/>{connected ? <TransferValue field="speedUp"/> : '—'}</span>
-          </span>
-          {connected && <small className="viht-traffic-scope">{english ? 'Through VPN' : 'Через VPN'}</small>}
-          {currentServer?.name && <small className="viht-orb-location">{currentServer.name}</small>}
-        </span>
-      </motion.button>
-      {connected && <PhoneTrafficDetails/>}
-      {connectionState === 'error' && <div className="viht-home-error"><p role="alert">{connectionError || 'Не удалось подключить VPN.'}</p>{window.electronAPI?.checkVpnConnection && <button type="button" onClick={()=>window.dispatchEvent(new Event('viht-vpn-diagnostics'))}>Проверить подключение</button>}</div>}
-      {!currentServer && !connected && <p className="viht-home-hint">{english ? 'Choose a server in Servers' : 'Выберите сервер во вкладке «Серверы»'}</p>}
-    </div>
-    <div className="viht-home-subscription">
-      <div><span>{english ? 'Subscription valid for' : 'Срок действия подписки'}</span><strong>{validity}</strong></div>
-      <button type="button" className="viht-home-renew" onClick={onRenew} disabled={!user || user.is_guest}>
-        <CreditCard size={15}/>{user?.is_guest ? (english ? 'Owner subscription' : 'Подписка владельца') : (english ? 'Renew subscription' : 'Продлить подписку')}
+          <strong aria-live="polite">{label}</strong>
+          {connected&&<span className="frostTimer"><SessionTimer connectedAt={connectedAt}/></span>}
+          {connected&&<small>{english?'Tap to disconnect':'Нажмите для отключения'}</small>}
+        </motion.button>
+      </div>
+      <button type="button" className="frostPlace" onClick={onOpenServerSelector} disabled={accessDisabled}>
+        <span className="frostFlag">{currentServer?<CountryFlag country={getServerCountry(currentServer)}/>:<Snowflake/>}</span>
+        <b>{location}</b><ChevronRight size={20}/>
       </button>
+    </div>
+    {accessDisabled&&<p className="frostNotice" role="alert">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}
+    {state==='failed'&&<div className="frostNotice" role="alert">{connectionError||(english?'Connection failed':'Не удалось подключиться')}
+      {window.electronAPI?.checkVpnConnection&&<button type="button" onClick={()=>window.dispatchEvent(new Event('viht-vpn-diagnostics'))}>{english?'Diagnostics':'Диагностика'}</button>}</div>}
+    {connected&&<div className="frostTraffic">
+      <div><ArrowDown size={16}/><span><small>{english?'VPN download':'Приём VPN'}</small><TransferValue field="speedDown"/></span></div>
+      <div><ArrowUp size={16}/><span><small>{english?'VPN upload':'Отдача VPN'}</small><TransferValue field="speedUp"/></span></div>
+      <PhoneTrafficDetails/>
+    </div>}
+    <div className="frostSub"><CalendarDays size={20}/><span><small>{user?.is_guest?(english?'Owner subscription':'Подписка владельца'):(english?'Subscription':'Подписка')}</small><b>{validity}</b></span>
+      {!user?.is_guest&&<button type="button" disabled={!user} onClick={onRenew}>{english?'Renew':'Продлить'}<ArrowUpRight size={16}/></button>}
     </div>
   </section>;
 }
-

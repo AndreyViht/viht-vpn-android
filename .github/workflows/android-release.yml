@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      APK_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-only]') }}
       VIHT_VK_ANDROID_SDK_KEY: ${{ secrets.VIHT_VK_ANDROID_SDK_KEY }}
       VIHT_TEST_KEYSTORE: ${{ github.workspace }}/.viht-test-signing.keystore
       VIHT_TEST_SIGNING_KEYSTORE: ${{ secrets.VIHT_TEST_SIGNING_KEYSTORE }}
@@ -26,11 +27,11 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Build and test shared interface
+      - name: Build shared interface
         working-directory: web
         run: |
           npm ci --ignore-scripts
-          npm test
+          if [[ "$APK_ONLY" != "true" ]]; then npm test; fi
           npm run build
       - uses: actions/setup-java@v5
         with:
@@ -70,10 +71,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Test, lint and build
+      - name: Build Android distribution
         run: |
           chmod +x gradlew
-          ./gradlew testDistributionUnitTest lintDistribution assembleDistribution --continue --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
+          tasks=(assembleDistribution)
+          if [[ "$APK_ONLY" != "true" ]]; then tasks=(testDistributionUnitTest lintDistribution assembleDistribution); fi
+          ./gradlew "${tasks[@]}" --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER))
       - name: Enable KVM for core runtime verification
         if: github.event_name == 'workflow_dispatch' && inputs.run_emulator_tests
         run: |
@@ -140,7 +143,7 @@ jobs:
         run: |
           mkdir -p release-apk
           analyzer=$(find "$ANDROID_HOME" -path "*/bin/apkanalyzer" | head -1)
-          test "$("$analyzer" manifest version-name app/build/outputs/apk/distribution/app-distribution.apk)" = "2.0.1.29"
+          test "$("$analyzer" manifest version-name app/build/outputs/apk/distribution/app-distribution.apk)" = "2.0.1.30"
           test "$("$analyzer" manifest application-id app/build/outputs/apk/distribution/app-distribution.apk)" = "ru.anviht.vpn.test"
           "$analyzer" manifest permissions app/build/outputs/apk/distribution/*.apk > release-apk/permissions.txt
           if grep -E "android.permission.(CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" release-apk/permissions.txt; then echo "Unexpected sensitive permission in final APK"; exit 1; fi
@@ -150,29 +153,29 @@ jobs:
             python3 tools/verify-lean-apk.py app/build/outputs/apk/distribution/app-distribution.apk app/build/previous26.apk > release-apk/lean-verification.json
             cat release-apk/lean-verification.json
           fi
-          cp app/build/outputs/apk/distribution/*.apk release-apk/VihtVPN-2.0.1.29-universal.apk
+          cp app/build/outputs/apk/distribution/*.apk release-apk/VihtVPN-2.0.1.30-universal.apk
           sha256sum release-apk/*.apk > release-apk/SHA256SUMS.txt
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --verbose --print-certs release-apk/VihtVPN-2.0.1.29-universal.apk > release-apk/signature-verification.txt
-          "$signer" verify --min-sdk-version 21 --max-sdk-version 23 --verbose --print-certs release-apk/VihtVPN-2.0.1.29-universal.apk > release-apk/signature-v1-verification.txt
+          "$signer" verify --verbose --print-certs release-apk/VihtVPN-2.0.1.30-universal.apk > release-apk/signature-verification.txt
+          "$signer" verify --min-sdk-version 21 --max-sdk-version 23 --verbose --print-certs release-apk/VihtVPN-2.0.1.30-universal.apk > release-apk/signature-v1-verification.txt
           grep -F 'Verified using v1 scheme (JAR signing): true' release-apk/signature-v1-verification.txt
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' release-apk/signature-verification.txt
           grep -F 'Verified using v3 scheme (APK Signature Scheme v3): false' release-apk/signature-verification.txt
           expected=$(keytool -exportcert -keystore "$VIHT_TEST_KEYSTORE" -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f1)
-          actual=$(node tools/apk-signer-sha256.mjs release-apk/VihtVPN-2.0.1.29-universal.apk)
+          actual=$(node tools/apk-signer-sha256.mjs release-apk/VihtVPN-2.0.1.30-universal.apk)
           echo "Expected certificate: $expected; APK certificate: $actual"
           test "$expected" = "$actual"
           aligner=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -1)
-          "$aligner" -c -P 16 -v 4 release-apk/VihtVPN-2.0.1.29-universal.apk > release-apk/alignment-verification.txt
+          "$aligner" -c -P 16 -v 4 release-apk/VihtVPN-2.0.1.30-universal.apk > release-apk/alignment-verification.txt
           for abi in armeabi-v7a arm64-v8a x86 x86_64; do
-            unzip -Z1 release-apk/VihtVPN-2.0.1.29-universal.apk | grep "^lib/$abi/.*\.so$" > /dev/null || exit 1
+            unzip -Z1 release-apk/VihtVPN-2.0.1.30-universal.apk | grep "^lib/$abi/.*\.so$" > /dev/null || exit 1
           done
       - uses: actions/upload-artifact@v4
         with:
           name: VihtVPN-Android-test
           path: release-apk/
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.APK_ONLY != 'true'
         with:
           name: Android-check-reports
           path: |

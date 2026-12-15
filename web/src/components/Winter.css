@@ -1,0 +1,84 @@
+.frost{--ice:#a6e5ff;--muted:#aec3d9;--line:1px solid #cceeff23;--panel:linear-gradient(120deg,#20364cdd,#121e34ed);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:12px 15px 20px;width:100%;max-width:620px;margin-inline:auto;position:relative;isolation:isolate;color:#f3fbff;font:500 14px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.frostHome{flex:1}
+.frost.online{--ice:#8af5d5}
+.frost.pending{--ice:#d0bbff}
+.frost.failed{--ice:#ffbbab}
+.frost button{margin:0;cursor:pointer;text-align:inherit;border:none;font:inherit;color:inherit;padding:0;background:transparent;min-height:44px;outline-offset:3px;transition:background .25s,box-shadow .3s,color .3s;-webkit-tap-highlight-color:transparent}
+.frost button:disabled{cursor:default}
+.frost button:active:not(:disabled){filter:brightness(1.23)}
+.frost b,.frost strong{font-weight:680;letter-spacing:-.02em}
+.frost small{display:block;color:var(--muted);font-size:12px;line-height:1.55}
+.frostScene,.frostSummary{position:relative;isolation:isolate;overflow:hidden;border:var(--line);border-radius:32px;background:linear-gradient(155deg,#102b45,#121e3a 49%,#243a56);box-shadow:inset 0 1px #fff2,0 16px 38px #0002}
+.frostScene{display:flex;flex:1;flex-direction:column;min-height:365px;padding:16px 14px 14px}
+.frostSky,.frostLight,.frostPines{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+.frostSky{overflow:hidden;z-index:-1}
+.frostLight{width:125%;height:110%;background:radial-gradient(ellipse at 18% 30%,#3db5ff45,transparent 54%),radial-gradient(ellipse at 76% 18%,#9272ff55,transparent 49%);animation:frostDrift 10s ease-in-out infinite alternate}
+.online .frostLight{background:radial-gradient(ellipse at 20% 39%,#0bd99c60,transparent 47%),radial-gradient(ellipse at 68% 28%,#70caff47,transparent 51%)}
+.frostPines{top:auto;height:66%}
+.compact .frostPines{height:94%}
+.frostSky i{position:absolute;background:#fff;border-radius:50%;opacity:.6;animation:frostSnow 8s linear infinite}
+.frostTop,.frostPlace,.frostSub,.frostSub button,.frostTraffic>div,.frostSummary header,.frostBest,.frostControls,.frostControls button,.frostRow,.frostNotice button{display:flex;align-items:center;gap:10px}
+.frostTop{font-size:13px;font-weight:650;padding:1px 5px}
+.frostTop svg,.frostSub>svg,.frostTraffic svg,.frostPlace>svg{color:var(--ice)}
+.frostTop span:last-child{font-size:12px;color:var(--ice)}
+.frostDot{margin-left:auto;height:7px;width:7px;background:var(--ice);box-shadow:0 0 12px currentColor;border-radius:50%}
+.frostStage{flex:1;display:grid;place-items:center;padding:32px 0}
+.frost .frostOrb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:clamp(170px,min(56vw,29vh),262px);aspect-ratio:1;border-radius:50%;border:1px solid #e6fbffa6;color:var(--ice);background:radial-gradient(ellipse at 27% 4%,#f0ffff48,transparent 40%),linear-gradient(155deg,#81ceff30,#081e36db 66%,#489ad063);box-shadow:inset 0 2px 6px #ffffff57,inset 0 -12px 24px #70daff2b,0 16px 38px #04122082,0 0 46px #82dcff33}
+.frost.online .frostOrb{background:radial-gradient(ellipse at 27% 4%,#d0fff978,transparent 38%),linear-gradient(150deg,#30968d99,#0a2e3bf0 70%,#319b99a1);box-shadow:0 0 54px #56ffcc40,inset 0 0 26px #70ffd452}
+.frostRing,.frostRing:before,.frostRing:after{position:absolute;border-radius:50%;pointer-events:none}
+.frostRing{inset:-12px;border:1px solid #dcffff47;animation:frostTurn 16s linear infinite}
+.frostRing:after,.frostRing:before{content:'';height:7px;width:7px;background:#fff;box-shadow:0 0 12px 2px var(--ice);left:calc(50% - 3px);top:-4px}
+.frostRing:after{top:auto;bottom:-4px;background:var(--ice)}
+.pending .frostRing{animation-duration:1.7s;border-top-color:var(--ice)}
+.frostPower{display:flex;animation:frostRise .4s both;filter:drop-shadow(0 3px 8px #aceaff55)}
+.frostOrb strong{color:white;font-size:clamp(14px,4.4vw,18px)}
+.frostOrb small{font-size:10px}
+.frostTimer{font-size:clamp(22px,6.6vw,32px);line-height:1;font-weight:700}
+.frost .frostPlace,.frost .frostBest{width:100%;padding:11px 14px;border:1px solid #ffffff24;background:linear-gradient(112deg,#41618482,#10233bba);border-radius:21px;box-shadow:inset 0 1px #ffffff17}
+.frostFlag,.frostBadge,.frostCheck,.frost .frostRefresh{display:grid;place-items:center;flex:none;border-radius:50%;background:#c9e8ff10;border:var(--line)}
+.frostFlag{width:35px;height:35px;overflow:hidden}
+.frostFlag svg{width:26px;height:22px;border-radius:6px}
+.frostPlace b,.frostBest>span:nth-child(2),.frostName{min-width:0;flex:1;overflow-wrap:anywhere;font-size:15px}
+.frostSub,.frostTraffic,.frostNotice,.frost .frostRow,.frostEmpty{border:var(--line);border-radius:23px;background:var(--panel);padding:13px 15px}
+.frostSub>span{flex:1}
+.frost .frostSub button,.frost .frostNotice button,.frost .frostEmpty button{padding:0 14px;border-radius:16px;color:#0b2232;background:linear-gradient(110deg,#97efd6,#a1dbff);font-size:13px;font-weight:700;gap:4px}
+.frostTraffic{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-weight:650;animation:frostRise .35s}
+.frostTraffic>div{justify-content:center;gap:5px}
+.frostTraffic>div:nth-child(2){border-left:var(--line)}
+.frostTraffic details{grid-column:1/-1;text-align:center;border-top:var(--line);font-size:13px}
+.frostTraffic summary{cursor:pointer;padding:9px 0 0;color:var(--ice)}
+.frostNotice{overflow-wrap:anywhere;font-size:13px}
+.frostNotice button{margin-top:10px}
+.frostSummary{padding:13px 14px 16px}
+.frostSummary header{margin:0 3px 12px}
+.frostSummary h1{font-size:25px;line-height:1.25;letter-spacing:-.05em;margin:0;color:white}
+.frostSummary header span{border-radius:20px;padding:3px 9px;background:#ffffff16;color:var(--ice);font-size:12px}
+.frost .frostRefresh{width:44px;margin-left:auto}
+.frost .frostBest{background:linear-gradient(120deg,#364662ee,#153944e8);padding:13px 11px;gap:8px}
+.frostBadge{width:39px;height:39px;background:#9ef5dc20;color:#a6f4d8}
+.frostBest strong{font-size:13px;color:#a6f4d8}
+.frostControls{justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px}
+.frostControls button{color:white;font-size:14px;font-weight:640;gap:8px}
+.frostControls svg{color:var(--ice)}
+.frostList{display:grid;gap:9px}
+.frost .frostRow{width:100%;gap:10px;min-height:73px;padding:12px}
+.frost .frostRow[aria-pressed=true]{border-color:#81e7c980;background:linear-gradient(120deg,#194448,#142b43);box-shadow:inset 0 1px #cfffff19,0 5px 20px #49ffd70c}
+.frostName small{color:#a7e5df;font-size:11px;margin-top:3px}
+.frostCheck{width:22px;height:22px}
+.frostRow[aria-pressed=true] .frostCheck{background:#9befd2;color:#123442;animation:frostRise .3s}
+.frostPing{text-align:right;font-size:12px;color:#90efd4}
+.frostPing[data-speed=off]{color:var(--muted)}
+.frostPing[data-speed=fair]{color:#ffe19c}
+.frostPing[data-speed=slow]{color:#ffa89e}
+.frostPing span{display:flex;align-items:end;gap:2px;height:18px;justify-content:end}
+.frostPing i{width:3px;border-radius:3px;background:currentColor;transition:height .45s}
+.frostEmpty{display:grid;justify-items:center;gap:15px;padding:30px}
+.frostSpin{animation:frostTurn 1s linear infinite}
+.frostPulse{animation:frostBlink .8s alternate infinite}
+@keyframes frostTurn{to{transform:rotate(360deg)}}
+@keyframes frostDrift{to{transform:translate(-17%,5%)}}
+@keyframes frostSnow{0%{opacity:0;transform:translate(0,-40px)}24%,70%{opacity:.76}100%{opacity:0;transform:translate(19px,92px)}}
+@keyframes frostRise{from{opacity:0;transform:scale(.88) translateY(6px)}}
+@keyframes frostBlink{to{opacity:.4}}
+@media(max-height:740px),(max-width:355px){.frost{padding:8px 10px 14px;gap:8px}.frostScene{padding:12px;min-height:310px}.frostStage{padding:22px 0}.frost .frostOrb{width:170px}.frostSub,.frostTraffic{padding:9px 11px}.frost .frostRow{gap:7px}.frostName{font-size:14px}.frostOrb strong{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.frost *{animation:none!important;transition:none!important}}
