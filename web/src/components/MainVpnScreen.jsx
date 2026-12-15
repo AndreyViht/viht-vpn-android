@@ -9,6 +9,12 @@ import {WinterSky} from './Winter';
 
 export default function MainVpnScreen({prefs={},accessDisabled=false, user, currentServer, connectionState, connectedAt, connectionError, reconnecting = false, onToggleConnection, onOpenServerSelector, onRenew, lang='ru'}) {
   const reduced = useReducedMotion();
+  const [externalIp,setExternalIp]=useState('');
+  useEffect(()=>{
+    let live=true;setExternalIp('');
+    if(prefs.showIp&&connectionState==='connected')window.electronAPI.studio('ip').then(res=>{if(live)setExternalIp(res.ip||'IP недоступен')}).catch(()=>{if(live)setExternalIp('IP недоступен')});
+    return()=>{live=false}
+  },[prefs.showIp,connectionState,currentServer?.id]);
   const [ping,setPing]=useState(null);
   useEffect(()=>{
     setPing(null);
@@ -63,7 +69,7 @@ export default function MainVpnScreen({prefs={},accessDisabled=false, user, curr
       </div>
       <button type="button" className="frostPlace" onClick={onOpenServerSelector} disabled={accessDisabled}>
         <span className="frostFlag">{currentServer?<CountryFlag country={getServerCountry(currentServer)}/>:<Snowflake/>}</span>
-        <b>{location}</b>{prefs.showPing&&Number.isFinite(ping)&&<small>{ping} мс</small>}<ChevronRight size={20}/>
+        <b>{location}{externalIp&&connected&&<small style={{display:'block',fontSize:11,opacity:.8,overflow:'hidden',textOverflow:'ellipsis'}}>{externalIp}</small>}</b>{prefs.showPing&&Number.isFinite(ping)&&<small>{ping} мс</small>}<ChevronRight size={20}/>
       </button>
     </div>
     {accessDisabled&&<p className="frostNotice" role="alert">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}

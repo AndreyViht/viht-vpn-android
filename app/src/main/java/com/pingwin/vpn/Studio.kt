@@ -90,6 +90,17 @@ object Studio {
         if(history.length()>256)history.remove(0)
         p.edit().putString("history",history.toString()).apply()
     }
+    @Synchronized fun baseline(c:Context){
+        if(VpnStatus.state.value!=VpnConnectionState.CONNECTED)return
+        val p=prefs(c)
+        val a=JSONArray(p.getString("history","[]")?:"[]")
+        val t=VpnStatus.traffic.value
+        val at=System.currentTimeMillis()
+        if(a.optJSONObject(a.length()-1)?.optLong("id")==VpnStatus.connectedAt)a.getJSONObject(a.length()-1).put("id",-at)
+        a.put(JSONObject().put("id",VpnStatus.connectedAt).put("at",at).put("end",at).put("name",VpnStatus.activeConnectionName?:"Viht").put("base",t.optLong("bytesSent")+t.optLong("bytesReceived")))
+        if(a.length()>256)a.remove(0)
+        p.edit().putString("history",a.toString()).apply()
+    }
     @Synchronized fun clearStats(c:Context){
         val t=VpnStatus.traffic.value
         val arr=JSONArray()
@@ -108,7 +119,7 @@ object Studio {
         val days=kotlin.math.ceil((expiry-System.currentTimeMillis())/86400000.0).toInt().coerceAtLeast(0)
         val view=RemoteViews(c.packageName,R.layout.viht_widget)
         view.setTextViewText(R.id.viht_state,if(online)"Viht  ·  В сети" else "Viht VPN")
-        view.setTextViewText(R.id.viht_days,if(expiry>0&&AndroidSessionStore.hasSession(c))"Подписка · $days дн." else "Открыть Viht")
+        view.setTextViewText(R.id.viht_days,if(expiry>0&&!config(c).optBoolean("lock")&&AndroidSessionStore.hasSession(c))"Подписка · $days дн." else "Открыть Viht")
         val pi=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         view.setOnClickPendingIntent(R.id.viht_days,PendingIntent.getActivity(c,510,Intent(c,MainActivity::class.java),pi))
         view.setTextViewText(R.id.viht_toggle,if(online)"Отключить" else "Подключить")
@@ -140,13 +151,14 @@ object Studio {
                     .put("apk",UpdateInstaller.getDownloadFile(c).length())
             }
             "save"->{
+                check(!c.guard.covered()){"Сначала разблокируйте приложение"}
                 val old=config(c)
                 if(o.optBoolean("lock"))require(c.getSystemService(KeyguardManager::class.java).isDeviceSecure){"Настройте блокировку экрана Android"}
                 check(p.edit().putString("options",o.toString()).commit())
                 try {
                     if(listOf("from","until","schedule").any{old.opt(it)!=o.opt(it)})schedule(c)
-                    withContext(Dispatchers.Main){c.guard.applyPrivacy()}
-                    if(old.optBoolean("record",true)!=o.optBoolean("record",true)&&o.optBoolean("record",true))clearStats(c)
+                    withContext(Dispatchers.Main){c.guard.applyPrivacy()};runCatching{widget(c)}
+                    if(!old.optBoolean("record",true)&&o.optBoolean("record",true))baseline(c)
                 }catch(e:Exception){p.edit().putString("options",old.toString()).apply();schedule(c);throw e}
             }
             "lock"->withContext(Dispatchers.Main){c.guard.show()}
@@ -191,13 +203,26 @@ object Studio {
                 }
             }
             "apps"->withContext(Dispatchers.Main){c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+c.packageName)))}
+            "ip"->{
+                val port=VpnStatus.healthPort
+                check(port>0&&VpnStatus.state.value==VpnConnectionState.CONNECTED){"Сначала подключитесь к VPN"}
+                val proxy=java.net.Proxy(java.net.Proxy.Type.HTTP,java.net.InetSocketAddress("127.0.0.1",port))
+                val con=java.net.URL("https://api64.ipify.org?format=json").openConnection(proxy) as java.net.HttpURLConnection
+                try{
+                    con.connectTimeout=5000;con.readTimeout=5000;con.instanceFollowRedirects=false
+                    val ip=con.inputStream.bufferedReader().use{JSONObject(it.readText()).getString("ip")}
+                    check(android.util.Patterns.IP_ADDRESS.matcher(ip).matches()||ip.matches(Regex("[a-fA-F0-9:]{3,45}")))
+                    check(port==VpnStatus.healthPort&&VpnStatus.state.value==VpnConnectionState.CONNECTED)
+                    ok.put("ip",ip)
+                }finally{con.disconnect()}
+            }
             "probe"->{
                 val host="anviht.ru"
-                val started=SystemClock.elapsedRealtime()
+                val started=android.os.SystemClock.elapsedRealtime()
                 InetAddress.getAllByName(host)
-                ok.put("dnsMs",SystemClock.elapsedRealtime()-started)
+                ok.put("dnsMs",android.os.SystemClock.elapsedRealtime()-started)
                 val con=java.net.URL("https://anviht.ru/download/android-test-latest.json").openConnection() as java.net.HttpURLConnection
-                try{con.connectTimeout=6000;con.readTimeout=6000;ok.put("status",con.responseCode).put("ms",SystemClock.elapsedRealtime()-started)}finally{con.disconnect()}
+                try{con.connectTimeout=6000;con.readTimeout=6000;ok.put("status",con.responseCode).put("ms",android.os.SystemClock.elapsedRealtime()-started)}finally{con.disconnect()}
             }
             else->error("Неизвестная команда")
         }

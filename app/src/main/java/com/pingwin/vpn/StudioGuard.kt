@@ -11,7 +11,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 
 class StudioGuard(private val c: MainActivity) {
-    private var cover:Button?=null
+    @Volatile private var cover:Button?=null
     private var stopped=0L
     private var asking=false
     private var passed=false
@@ -23,6 +23,7 @@ class StudioGuard(private val c: MainActivity) {
                 asking=false;passed=true;stopped=0
                 cover?.let{(it.parent as? ViewGroup)?.removeView(it)}
                 cover=null
+                c.window.decorView.findViewById<android.view.View>(android.R.id.content)?.let { root -> (root as? android.view.ViewGroup)?.getChildAt(0)?.visibility=View.VISIBLE }
                 applyPrivacy()
             }
             override fun onAuthenticationError(errorCode:Int,errString:CharSequence){
@@ -38,6 +39,7 @@ class StudioGuard(private val c: MainActivity) {
         if(Build.VERSION.SDK_INT>=33)c.setRecentsScreenshotEnabled(!o.optBoolean("recent")&&!secure&&!o.optBoolean("lock"))
         else if(o.optBoolean("recent")||o.optBoolean("lock"))c.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
+    fun covered()=cover!=null
     fun stop(){if(!asking)stopped=SystemClock.elapsedRealtime()}
     fun resume(){
         applyPrivacy()
@@ -49,7 +51,8 @@ class StudioGuard(private val c: MainActivity) {
                     text="Для входа восстановите блокировку экрана Android"
                     setBackgroundColor(Color.rgb(9,23,37));setTextColor(Color.WHITE)
                     setOnClickListener{c.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))}
-                    c.addContentView(this,ViewGroup.LayoutParams(-1,-1))
+                    c.window.decorView.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0)?.visibility=View.INVISIBLE
+                c.addContentView(this,ViewGroup.LayoutParams(-1,-1))
                 }
             }
             passed=false;return
@@ -69,6 +72,7 @@ class StudioGuard(private val c: MainActivity) {
                 text="❄  Viht ID\n\nРазблокировать"
                 isAllCaps=false;textSize=19f;setTextColor(Color.WHITE);setBackgroundColor(Color.rgb(9,23,37))
                 setOnClickListener{show()}
+                c.window.decorView.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0)?.visibility=View.INVISIBLE
                 c.addContentView(this,ViewGroup.LayoutParams(-1,-1))
                 requestFocus()
             }

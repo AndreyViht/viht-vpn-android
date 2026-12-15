@@ -245,7 +245,7 @@ function SettingsScreen({notify,server,state,measure,
     lock.current=true;busy(key);
     try{
       const r=await task();
-      if(r?.ok===false)return;
+      if(r?.ok===false)return r;
       if(success)notify(success,'success');
       return r
     }catch(error){notify(error.message||'Не удалось выполнить действие','error')}
@@ -402,6 +402,7 @@ function SettingsScreen({notify,server,state,measure,
     <div className="scGroup">
       {sw('showRate','Скорость на главной',null,true)}
       {sw('showTimer','Время подключения',null,true)}
+      {sw('showIp','IP на главной','При подключении — запрос через VPN к api64.ipify.org')}
       {sw('showPing','Пинг сервера','Каждые 30 секунд')}
       {sw('haptic','Тактильная отдача','При переключении и подключении',true)}
       {sw('sounds','Звуки VPN','При подключении и отключении')}
@@ -440,7 +441,7 @@ function SettingsScreen({notify,server,state,measure,
      {cmd('probe','Интернет и DNS',probe?'DNS · '+probe.dnsMs+' мс   /   HTTPS '+probe.status+' · '+probe.ms+' мс':flag('online','Сеть','В сети','Нет подтверждения'),async()=>{setProbe(null);const r=await studio('probe');setProbe(r);await refreshSystem()},Activity)}
      {cmd('ping','Доступность серверов','Измерить задержку серверов подписки',measure,Wifi)}
      <Row label="Проверить VPN" hint="Туннель, маршруты и доступность" onClick={diagnostics} icon={Shield}/>
-     <Row label="Проверить внешний IP" hint="Открыть 2ip.ru в браузере" icon={ExternalLink} onClick={()=>external('https://2ip.ru/')}/>
+      {cmd('ip','Проверить внешний IP','Через VPN · api64.ipify.org',async()=>notify((await studio('ip')).ip,'info'),Wifi)}
      {sw('detailedLogs','Подробный журнал','Может содержать адреса и домены',false,false)}
      <Row label="Открыть журнал" hint="Фильтры и копирование" onClick={handleExportLog} disabled={logLoading} icon={FileText}/>
     </div>
@@ -472,7 +473,7 @@ function SettingsScreen({notify,server,state,measure,
       {sw('notifyUpdate','Автопроверка','Искать новые версии в фоне',true,false)}
       {sw('autoApk','Автозагрузка по Wi-Fi','При фоновой проверке. Установка только вручную.',false,true,settings.notifyUpdate===false)}
       {sw('beta','Бета-канал','Когда тестовой версии нет, используется стабильная')}
-      {cmd('apk','Очистить скачанный APK',bytesText(sys?.apk||0),async()=>{if(updateStatus==='downloading')throw Error('Дождитесь загрузки');if(!await confirm('Удалить файл обновления?','Текущая версия останется установленной.','Удалить'))return;await action('apk')();setUpdateStatus(updateInfo?'available':'idle');window.dispatchEvent(new Event('viht-show-update'))},Trash2)}
+      {cmd('apk','Очистить скачанный APK',bytesText(sys?.apk||0),async()=>{if(updateStatus==='downloading')throw Error('Дождитесь загрузки');if(!await confirm('Удалить файл обновления?','Текущая версия останется установленной.','Удалить'))return;await action('apk')();setUpdateStatus(updateInfo?'available':'idle');notify('Файл удалён')},Trash2)}
     </div>
     <details className="scDetails"><summary>Последние изменения</summary>
      {releaseHistory.map(r=><div key={r.version}><strong>Viht {r.version}</strong>{r.changelog.map((line,i)=><p key={i}>{line}</p>)}</div>)}

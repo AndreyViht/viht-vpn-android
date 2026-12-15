@@ -96,6 +96,7 @@ export default function App() {
   const [quickConnectRequested, setQuickConnectRequested] = useState(false);
   const [availableUpdate, setAvailableUpdate] = useState(null);
   const [focusUpdates, setFocusUpdates] = useState(false);
+  useEffect(()=>{if(activeTab!=='settings')setFocusUpdates(false)},[activeTab]);
   const [currentServer, setCurrentServer] = useState(null);
   const serversRef = useRef(servers);
   serversRef.current = servers;
@@ -1188,7 +1189,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    <SettingsScreen notify={showToast} server={currentServer} state={connectionState} measure={handleRefreshPing} initialCategory={focusUpdates ? 'updates' : 'connection'}
+                    <SettingsScreen notify={showToast} server={currentServer} state={connectionState} measure={handleRefreshPing} initialCategory={focusUpdates ? 'updates' : 'home'}
                       settings={settings}
                       onUpdateSetting={handleUpdateSetting}
                       clientVersion={appVersion}
