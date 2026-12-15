@@ -20,9 +20,10 @@ export function WinterSky({compact=false}){
         })}
       </g>)}
     </svg>
-    {Array.from({length:compact?13:24},(_,i)=><i key={i} style={{left:(i*37%99)+'%',top:(i*53%88)+'%',animationDuration:(5+i%6)+'s',animationDelay:-(i%8)+'s',width:2+i%3,height:2+i%3}}/>)}
+    {Array.from({length:44},(_,i)=><i key={i} style={{left:(i*37%99)+'%','--still':(i*53%88)+'%',top:0,animationDuration:(5+i%6)+'s',animationDelay:-((i*0.618)%1)*(5+i%6)+'s',width:2+i%3,height:2+i%3}}/>)}
   </div>
 }
 export function WinterBadge({active}){
   return <span className="frostBadge">{active?<Sparkles size={16}/>:<Snowflake size={16}/>}</span>
 }
+

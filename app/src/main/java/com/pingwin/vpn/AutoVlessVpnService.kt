@@ -234,7 +234,10 @@ class AutoVlessVpnService :
 
         latestServiceStartId = startId
 
-        when (intent?.action) {
+        // Android may start the explicit component with no action. A null
+        // Intent is a sticky restart and must still respect a manual stop.
+        val command = if (intent != null && intent.action == null) VpnService.SERVICE_INTERFACE else intent?.action
+        when (command) {
 
             ACTION_START -> {
                 everConnected = false; retryAttempt = 0
@@ -244,12 +247,12 @@ class AutoVlessVpnService :
                 )
 
                 val config =
-                    intent.getStringExtra(
+                    intent?.getStringExtra(
                         EXTRA_CONFIG
                     )
 
                 val connectionId =
-                    intent.getStringExtra(
+                    intent?.getStringExtra(
                         EXTRA_CONNECTION_ID
                     )
 
@@ -279,7 +282,7 @@ class AutoVlessVpnService :
                 }
             }
 
-            ACTION_TILE -> {
+            ACTION_TILE, VpnService.SERVICE_INTERFACE -> {
                 everConnected = false; retryAttempt = 0
                 val selected = ConnectionStore.selected(this)
                 if (selected == null) { stopSelf(startId); return START_NOT_STICKY }
@@ -309,7 +312,7 @@ class AutoVlessVpnService :
                 VpnRunStore.stop(this)
                 executor.execute {
                     stopVpn(startId)
-                    intent.getStringExtra("stop_reason")?.let { VpnStatus.fail(it,false) }
+                    intent?.getStringExtra("stop_reason")?.let { VpnStatus.fail(it,false) }
                 }
             }
 
@@ -1737,3 +1740,4 @@ class AutoVlessVpnService :
     }
 
 }
+

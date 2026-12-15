@@ -32,7 +32,7 @@ function IosBottomNav({
       <div ref={island} className="ios-bottom-bar__island" style={{touchAction:'none'}}
         onPointerDown={event=>{if(event.pointerType==='mouse'&&event.button!==0)return;const index=tabs.findIndex(tab=>tab.id===activeTab);gesture.current={id:event.pointerId,index};event.currentTarget.setPointerCapture(event.pointerId);}}
         onPointerMove={event=>{if(gesture.current?.id!==event.pointerId)return;const rect=island.current.getBoundingClientRect();const index=Math.max(0,Math.min(tabs.length-1,Math.floor((event.clientX-rect.left)/rect.width*tabs.length)));if(index!==gesture.current.index){gesture.current.index=index;onTabChange(tabs[index].id);}}}
-        onPointerUp={event=>{if(gesture.current?.id!==event.pointerId)return;const rect=island.current.getBoundingClientRect();const index=Math.max(0,Math.min(tabs.length-1,Math.floor((event.clientX-rect.left)/rect.width*tabs.length)));onTabChange(tabs[index].id);gesture.current=null;}}
+        onPointerUp={event=>{if(gesture.current?.id!==event.pointerId)return;const rect=island.current.getBoundingClientRect();const index=Math.max(0,Math.min(tabs.length-1,Math.floor((event.clientX-rect.left)/rect.width*tabs.length)));if(index!==gesture.current.index)onTabChange(tabs[index].id);gesture.current=null;}}
         onPointerCancel={()=>{gesture.current=null;}}
         onKeyDown={(event) => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -54,11 +54,11 @@ function IosBottomNav({
               key={tab.id}
               type="button"
               className={`ios-tab-item ${isActive ? 'ios-tab-item--active' : ''}`}
-              onClick={() => onTabChange(tab.id)}
+              onClick={e => { if (!e.detail) onTabChange(tab.id) }}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab.label}
               whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.88, y: 1 }}
+              whileTap={{ scale: 0.94, y: 1 }}
               transition={springs.tactile}
             >
               <motion.span className="ios-tab-item__icon-wrap"

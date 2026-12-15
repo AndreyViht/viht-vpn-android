@@ -26,7 +26,7 @@ export function TimeField({value,label,change,disabled}){
 export function Range({value,max,label,change,disabled}){
  const [draft,setDraft]=useState(null);
  return <label className="scSlider"><span>{label}<b>{draft??value}</b></span>
- <input type="range" min="0" max={max} value={draft??value} disabled={disabled} onChange={e=>setDraft(+e.target.value)} onPointerUp={e=>{change(+e.currentTarget.value);setDraft(null)}} onKeyUp={e=>{change(+e.currentTarget.value);setDraft(null)}} onBlur={()=>{if(draft!=null){change(draft);setDraft(null)}}}/></label>
+ <input type="range" min="0" max={max} value={draft??value} disabled={disabled} onChange={e=>setDraft(+e.target.value)} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerCancel={()=>setDraft(null)} onPointerUp={e=>{if(+e.currentTarget.value!==value)change(+e.currentTarget.value);setDraft(null)}} onKeyUp={e=>{change(+e.currentTarget.value);setDraft(null)}} onBlur={()=>{if(draft!=null){change(draft);setDraft(null)}}}/></label>
 }
 export function History({source}){
  const [days,range]=useState(7),[selected,select]=useState(null);

@@ -1,0 +1,105 @@
+:root {
+ --ice:#a6f4d8; --wash:#88e8e41f; --rim:#c5edff31; --deep:#10202e;
+ --ice:color-mix(in srgb,var(--ice-a,#64e3bb) 60%,white);
+ --glint:color-mix(in srgb,var(--ice-b,#79e4ff) 66%,white);
+ --wash:color-mix(in srgb,var(--ice-a,#64e3bb) 13%,transparent);
+ --rim:color-mix(in srgb,var(--ice-b,#79e4ff) 26%,transparent);
+ --deep:color-mix(in srgb,var(--ice-base,#081321) 89%,var(--ice-b,#79e4ff));
+ --sheet:linear-gradient(145deg,var(--wash),transparent 50%),linear-gradient(150deg,var(--deep),var(--ice-base));
+ --beam:linear-gradient(110deg,var(--ice),var(--glint));
+}
+html[data-viht-theme] .liquid-window.is-android {
+ --accent:var(--ice)!important; --accent-primary:var(--ice)!important;
+ background:var(--sheet)!important;accent-color:var(--ice)
+}
+html[data-viht-theme] :is(.frost,.polar,.studioPage,.snowHeader,.login-screen,.scBypass){--accent:var(--ice)!important}
+html[data-viht-theme] :is(.plHub,.plPass,.scHero,.frostPlace,.frostSub,.plAccount,.scGroup,.plUnit,.scSearch,.scPreview,.frostRow,.plRoster){
+ border-color:var(--rim)!important;background-image:linear-gradient(125deg,var(--wash),transparent 80%)!important
+}
+html[data-viht-theme] :is(.frostCheck,.frostBadge,.frostTimer,.plTitle svg,.scHead svg,.snowHeader svg,.plCrystal,.scVer,.scSlider b,.frostPower,.frostTraffic svg,.plRenew svg,.scStar[aria-pressed=true]){
+ color:var(--ice)!important
+}
+html[data-viht-theme] :is(.scToggle[aria-checked=true] .scTrack,.scToggle[aria-pressed=true] .scTrack,.scModes button i,.frostDot,.scSlider input){accent-color:var(--ice)!important}
+html[data-viht-theme] :is(.scToggle[aria-checked=true] .scTrack,.scTrack[aria-checked=true],.scModes button i,.frostDot){background:var(--beam)!important}
+html[data-viht-theme] :is(.scOptions button,.plTabs button,.scBypass button)[aria-pressed=true]{background:var(--wash)!important;border-color:var(--ice)!important;color:var(--ice)!important}
+html[data-viht-theme] .is-android :is(.frostOrb,.scPreview span){color:var(--ice)!important;border-color:var(--ice)!important}
+html[data-viht-theme] .is-android[data-orb=glass] .frostOrb{background:radial-gradient(circle at 30% 0%,var(--rim),transparent 56%),var(--deep)!important;box-shadow:0 0 42px var(--wash),inset 0 1px 5px var(--rim)!important}
+html[data-viht-theme] .frostLight{background:radial-gradient(ellipse at 32% 28%,var(--rim),transparent 63%),radial-gradient(ellipse at 85% 40%,var(--wash),transparent 55%)!important}
+html[data-viht-theme] .scPreview{position:relative;isolation:isolate;overflow:hidden}
+html[data-viht-theme] .scPreview .frostSky{z-index:0}
+html[data-viht-theme] .scPreview span{position:relative;z-index:1}
+html[data-viht-theme] [data-scenery=plain] .scPreview .frostSky,html[data-viht-theme] [data-scenery=space] .scPreview .frostPines{display:none}
+@keyframes iceFall{0%{translate:-6px 0;opacity:0}12%,80%{opacity:.82}100%{translate:13px var(--drop,105vh);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ html .is-android[data-motion]:not([data-motion=off]):not([data-motion=low]):not([data-power=eco]):not([data-scenery=space]) .frostSky i{
+ animation-name:iceFall!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important;animation-play-state:running!important
+ }
+ html .scPreview .frostSky i{--drop:155px}
+}
+html .is-android:is([data-motion=off],[data-motion=low],[data-power=eco]) .frostSky i{top:var(--still)!important}
+@media(prefers-reduced-motion:reduce){html .is-android .frostSky i{animation:none!important;top:var(--still)!important}}
+html .is-android[data-snow="1"] .frostSky i:nth-of-type(-n+8),html .is-android[data-snow="2"] .frostSky i:nth-of-type(-n+22){display:block}
+html .is-android .bypass-form input.iceSwitch{
+ appearance:none!important;-webkit-appearance:none!important;display:block!important;position:relative;flex:0 0 44px;width:44px!important;height:26px!important;min-height:0!important;
+ background:#889bb43b!important;border:1px solid #ffffff24!important;border-radius:20px!important;margin:0;padding:0!important;transition:background .22s
+}
+html .is-android .bypass-form input.iceSwitch:before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .28s cubic-bezier(.16,1.4,.4,1)}
+html .is-android .bypass-form input.iceSwitch:checked{background:var(--beam)!important}
+html .is-android .bypass-form input.iceSwitch:checked:before{transform:translateX(18px);background:#10202c}
+html .is-android .bypass-form label:has(.iceSwitch){display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;justify-content:space-between}
+html .is-android .bypass-form label:has(.iceSwitch) .iceSwitch{order:2}
+html .is-android .bypass-app-row{padding:0 8px;border-radius:17px}
+html .is-android .bypass-app-row[data-picked=true]{background:var(--wash);box-shadow:inset 0 0 0 1px var(--rim)}
+html .is-android .bypass-form .bypass-search{border-radius:18px!important;border:1px solid var(--rim)!important;padding:13px!important;font-size:14px!important;background:#02091655!important}
+html .is-android .bypass-app-list{overscroll-behavior:contain;overflow-anchor:none}
+html .is-android .bypass-app-count{color:var(--ice);font-weight:600}
+html .liquid-window.is-android .ios-bottom-bar__island{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0!important;padding:5px!important;
+ border-radius:27px!important;border:1px solid var(--rim)!important;background:linear-gradient(125deg,var(--wash),transparent),#08131ee8!important;
+ box-shadow:inset 0 1px #ffffff29,0 12px 26px #0005!important
+}
+html .liquid-window.is-android .ios-bottom-bar .ios-tab-item{width:100%!important;min-width:0!important;padding:0!important;gap:4px!important;touch-action:none;color:#a6b6c8!important;background:transparent!important;transition:color .16s}
+html .liquid-window.is-android .ios-bottom-bar .ios-tab-item--active{color:var(--ice)!important}
+html .liquid-window.is-android .ios-bottom-bar .ios-tab-item:after{display:none!important}
+html .liquid-window.is-android .ios-bottom-bar .ios-tab-item__label{font-size:clamp(9px,2.7vw,12px)!important;color:inherit!important}
+html .liquid-window.is-android .ios-bottom-bar .viht-nav-lens{visibility:visible!important;display:block!important;pointer-events:none;border-radius:22px!important;border:1px solid var(--rim)!important;background:linear-gradient(var(--rim),var(--wash))!important;transition:transform .29s cubic-bezier(.2,1.09,.32,1)!important}
+@keyframes iceOpen{from{opacity:0;translate:0 14px;scale:.96}to{opacity:1;translate:0;scale:1}}
+@keyframes iceBounce{50%{translate:0 3px}}
+html .is-android .snowUpdateChip{background:linear-gradient(90deg,var(--rim) var(--fill),transparent var(--fill)),var(--deep)!important;color:var(--ice)!important;border:1px solid var(--rim)!important}
+html .snowUpdateChip.downloading svg{animation:iceBounce .85s infinite}
+html .snowUpdateChip i{background:var(--beam)!important;transition:transform .35s}
+html body :is(.viht-update-banner,.invite-card,.viht-billing-panel,.device-invite-dialog,.foreign-vpn-sheet,.invite-owner,.modal-sheet){
+ background:var(--sheet)!important;border:1px solid var(--rim)!important;border-radius:28px!important;box-shadow:0 26px 65px #0008,inset 0 1px #fff2!important;
+ animation:iceOpen .32s cubic-bezier(.18,.9,.28,1.16);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain
+}
+html body .viht-update-banner{transform-origin:top center;border-radius:21px!important}
+html body :is(.invite-overlay,.billing-shade,.modal-backdrop){background:#0107109c!important;backdrop-filter:blur(12px)}
+html body :is(.invite-primary,.billing-pay,.viht-update-banner__action,.bypass-form .btn--primary){border-radius:17px!important;color:#071521!important;background:var(--beam)!important;border:0!important;font-weight:750!important;box-shadow:0 6px 22px var(--wash)!important}
+html body :is(.invite-card,.device-invite-dialog,.viht-billing-panel,.login-screen,.bypass-form,.foreign-vpn-sheet) button{transition:scale .16s,background .22s,border-color .22s}
+html body :is(.invite-card,.device-invite-dialog,.viht-billing-panel,.login-screen,.bypass-form,.foreign-vpn-sheet) button:active{scale:.965}
+html body :is(.invite-close,.billing-close,.modal-close-btn){border-radius:50%!important;background:#fff1!important;border:1px solid var(--rim)!important}
+html body .billing-tariffs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .billing-tariffs button{position:relative;display:grid!important;justify-items:start;gap:6px;border-radius:20px!important;background:#ffffff08!important;padding:14px!important;border:1px solid #ffffff16!important}
+html body .billing-tariffs button strong{font-size:clamp(19px,6vw,27px);letter-spacing:-.04em}
+html body .billing-tariffs small{color:#b6c9d6;font-size:11px}
+html body .billing-tariffs button[aria-pressed=true]{border-color:var(--ice)!important;background:linear-gradient(135deg,var(--rim),var(--wash))!important;color:var(--ice)!important}
+html body .billing-tariffs button svg{position:absolute;right:9px;top:11px;animation:iceOpen .24s}
+html body .login-screen{position:relative;isolation:isolate;background:var(--sheet)!important;overflow-y:auto}
+html body .login-screen__glow-circle{display:none}
+html body .login-screen .login-logo-wrap{border-radius:32%!important;color:var(--ice)!important;background:var(--wash)!important;border:1px solid var(--rim);box-shadow:inset 0 1px #fff3,0 0 48px var(--wash)}
+html body .login-screen .login-title{letter-spacing:-.05em;font-size:clamp(36px,6vh,52px)}
+html body .login-screen .login-actions{display:grid;gap:11px;width:min(100%,390px);margin-inline:auto}
+html body .login-screen button.btn-auth,html body .device-invite-option,html body .invite-secondary{
+ background:linear-gradient(120deg,var(--wash),#ffffff04),#0b1725ce!important;border:1px solid var(--rim)!important;border-radius:20px!important;color:#f5fbff!important;animation:iceOpen .42s both
+}
+html body .login-screen button.btn-auth{padding:14px 16px!important;text-align:left;gap:13px!important}
+html body .login-screen button.btn-auth:nth-child(2){animation-delay:.06s}
+html body .login-screen button.btn-auth:nth-child(3){animation-delay:.12s}
+html body .btn-auth .btn-auth__hint{color:#b4c6d5!important}
+html body .btn-auth .btn-auth__arrow,html body :is(.invite-eyebrow,.billing-caption,.device-invite-label){color:var(--ice)!important}
+html body .invite-pin-input,html body .invite-pin{box-sizing:border-box;width:100%;text-align:center;letter-spacing:.22em!important;font:700 clamp(22px,7vw,32px) monospace!important;font-variant-numeric:tabular-nums;background:#030a1699!important;border:1px solid var(--rim)!important;border-radius:18px!important;color:var(--ice)!important}
+html body .invite-pin-input:focus{border-color:var(--ice)!important;box-shadow:0 0 0 4px var(--wash)}
+.pinSteps{display:flex;gap:6px;margin:9px 5px 16px}
+.pinSteps i{height:3px;flex:1;background:#ffffff20;border-radius:4px;transition:background .18s,scale .2s}
+.pinSteps i[data-lit=true]{background:var(--beam);scale:1 1.4}
+@media(prefers-reduced-motion:reduce){html body .is-android *,html body :is(.invite-card,.viht-billing-panel,.device-invite-dialog){animation:none!important;transition:none!important}}

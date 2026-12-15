@@ -1,3 +1,4 @@
+import {THEMES} from './utils/i18n';
 import { designAttributes } from './components/designOptions';
 import {useCenterRuntime} from './components/CenterRuntime';
 import {smartTarget,quietAt,studio} from './components/centerEngine.mjs';
@@ -1038,7 +1039,12 @@ export default function App() {
   const isSubActive =
     subscriptionIsActive(user);
 
-  useEffect(()=>{document.documentElement.dataset.vihtTheme=settings?.theme||'emerald'},[settings?.theme]);
+  useEffect(()=>{const el=document.documentElement;
+    const t=THEMES.find(t=>t.id===settings?.theme)||THEMES[0];
+    el.dataset.vihtTheme=t.id;
+    el.style.setProperty('--ice-a',t.primaryColor);
+    el.style.setProperty('--ice-b',t.secondaryColor);
+    el.style.setProperty('--ice-base',t.bg||'#07090e')},[settings?.theme]);
   const currentLang = settings?.language || 'ru';
   const centerAttrs=useCenterRuntime({settings,user,token,connectionState,currentServer,setActiveTab,handleToggleConnection,showToast});
 

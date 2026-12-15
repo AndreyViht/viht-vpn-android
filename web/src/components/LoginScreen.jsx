@@ -1,3 +1,4 @@
+import {WinterSky} from './Winter';
 import {JoinInviteButton} from './SubscriptionInvite';
 import React, { useState, useEffect } from 'react';
 import { Shield, ArrowRight, ExternalLink, Loader2 } from 'lucide-react';
@@ -70,7 +71,7 @@ export default function LoginScreen({removalNotice=false,onDismissRemoval}) {
   const nativeProviderName = nativeWaiting === 'vk' ? 'VK ID' : 'Яндекс ID';
 
   return (
-    <div className="login-screen">
+    <div className="login-screen"><WinterSky compact/>
       {removalNotice && <div role="alert" className="guest-access-notice">Вас удалили из подписки. Подключитесь заново к прежнему или другому владельцу.<button type="button" aria-label="Закрыть уведомление" onClick={onDismissRemoval}>×</button></div>}
       <div className="login-screen__glow-circle"></div>
 
@@ -80,7 +81,7 @@ export default function LoginScreen({removalNotice=false,onDismissRemoval}) {
           <div className="login-logo-pulse"></div>
         </div>
         <h1 className="login-title">Viht</h1>
-        <p className="login-subtitle">Скоростной приватный доступ в один клик</p>
+        <p className="login-subtitle">Войдите как на сайте или используйте код</p>
       </div>
 
       {waitingBrowser ? (
@@ -112,7 +113,7 @@ export default function LoginScreen({removalNotice=false,onDismissRemoval}) {
               <SocialIcon type="yandex" size={36} />
             </div>
             <div className="btn-auth__text">
-              <span className="btn-auth__title">Войти через Яндекс ID</span>
+              <span className="btn-auth__title">Яндекс ID</span>
               <span className="btn-auth__hint">С вашей подпиской на сайте</span>
             </div>
             <ArrowRight size={18} className="btn-auth__arrow" />
@@ -128,8 +129,8 @@ export default function LoginScreen({removalNotice=false,onDismissRemoval}) {
               <SocialIcon type="vk" size={36} />
             </div>
             <div className="btn-auth__text">
-              <span className="btn-auth__title">Войти через VK ID</span>
-              <span className="btn-auth__hint">Быстрая авторизация</span>
+              <span className="btn-auth__title">VK ID</span>
+              <span className="btn-auth__hint">Войти через VK</span>
             </div>
             <ArrowRight size={18} className="btn-auth__arrow" />
           </button>

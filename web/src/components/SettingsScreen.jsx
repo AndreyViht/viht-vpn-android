@@ -1,4 +1,5 @@
 import './SettingsStudio.css';
+import {WinterSky} from './Winter';
 import {useReducedMotion} from 'framer-motion';
 import {Lights} from './Polar';
 import {useAndroidConfirmation} from './AndroidActionSheet';
@@ -318,7 +319,7 @@ function SettingsScreen({notify,server,state,measure,
       {sw('autoReconnect','Восстанавливать VPN','После неожиданного разрыва',true,false)}
       {sw('failover','Запасной сервер','После двух неудачных попыток восстановления',false,false,settings.autoReconnect===false)}
       {sw('smart','Автовыбор сервера','По задержке перед подключением. Режимы «Игры», «Видео» и «Скорость» уже используют замеры.',false,false)}
-      {cmd('vpn','Kill Switch','Android → Viht → Постоянная VPN и блокировка подключений без VPN',open('openVpnSettings'),Shield)}
+      {cmd('vpn','Kill Switch','Viht → VPN всегда включен → Блокировать подключения без VPN. Приложения вне VPN потеряют доступ к сети.',open('openVpnSettings'),Shield)}
     </div>
     <div className="scGroup">
       <h3>Таймер отключения</h3>
@@ -394,9 +395,9 @@ function SettingsScreen({notify,server,state,measure,
      {pick('scene','Фон главной',[['winter','Зима'],['aurora','Сияние'],['space','Космос'],['plain','Классика']],'winter')}
      {sw('daylight','День и ночь','С 07:00 — сияние, с 19:00 — космос')}
      {pick('orb','Кнопка VPN',[['glass','Стекло'],['ring','Кольцо'],['sphere','Сфера'],['flat','Мини']],'glass')}
-     <div className="scPreview"><span><Power size={26}/></span></div>
+     <div className="scPreview"><WinterSky compact/><span><Power size={26}/></span></div>
      {pick('motion','Движение',[['off','Выкл'],['low','Минимум'],['full','Обычно'],['more','Ярко']],'full')}
-     <Range label="Снег" value={c.snow??2} max={3} change={v=>control('snow',v)} disabled={!!pending}/>
+     {(settings.performance==='eco'||['low','off'].includes(c.motion)||quiet)&&<small>Снег неподвижен в экономном режиме и при ограничении движения.</small>}<Range label="Снег" value={c.snow??2} max={3} change={v=>control('snow',v)} disabled={!!pending}/>
      <Range label="Размытие" value={c.blur??2} max={3} change={v=>control('blur',v)} disabled={!!pending}/>
     </div>
     <div className="scGroup">
@@ -519,4 +520,5 @@ function SettingsScreen({notify,server,state,measure,
   </div>
 }
 export default React.memo(SettingsScreen);
+
 
