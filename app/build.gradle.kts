@@ -35,7 +35,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("ciVersionCode").orNull?.toInt() ?: 20014
-        versionName = "2.0.1.33"
+        versionName = "2.0.1.34"
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -119,6 +119,7 @@ android {
 dependencies {
     implementation("com.yandex.android:authsdk:3.1.3")
     implementation("com.vk.id:vkid:2.7.3")
+    implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment:1.9.1")
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
     implementation("com.google.firebase:firebase-messaging")

@@ -1,4 +1,6 @@
 import { designAttributes } from './components/designOptions';
+import {useCenterRuntime} from './components/CenterRuntime';
+import {smartTarget,quietAt,studio} from './components/centerEngine.mjs';
 import IosDeviceAccess from './components/IosDeviceAccess.jsx';
 import {restoreStoredSession} from './services/sessionRestore';
 import {iosCabinetRequest} from './services/api';
@@ -219,9 +221,11 @@ export default function App() {
   const handleSelectServerRef = useRef();
   const handleToggleConnectionRef = useRef();
   const synchronizeKeysRef = useRef(null), connectionIntentRef = useRef(0);
-  const connectToServer = useCallback(async (server, preferences) => {
+  const connectToServer = useCallback(async (server, preferences, manual=false) => {
     if (!isAndroid) return window.electronAPI.vpnConnect(server, preferences);
     const owner = tokenRef.current, intent = ++connectionIntentRef.current;
+    if(!manual)server=await smartTarget(server,serversRef.current,preferences);
+    if(owner!==tokenRef.current||intent!==connectionIntentRef.current||manualDisconnectRef.current)return {ok:false,cancelled:true};
     const target = await freshConnectionTarget(server, () => synchronizeKeysRef.current?.(true),
       () => owner === tokenRef.current && intent === connectionIntentRef.current && !manualDisconnectRef.current && !['disabled','removed','mismatch'].includes(guestStateRef.current));
     if (target.cancelled) return {ok:false,cancelled:true};
@@ -231,11 +235,14 @@ export default function App() {
   }, []);
 
   const showToast = (message, type = 'success') => {
+    const c=settingsRef.current.control||{};
+    if(type!=='error'&&quietAt(c))return;
+    if(c.vibrate&&!quietAt(c))window.electronAPI?.vpnHaptic?.().catch(()=>{});
     const id = performance.now();
     setToast({ id, message, type });
     setTimeout(() => {
       setToast((prev) => (prev?.id === id ? null : prev));
-    }, type === 'error' ? 8000 : 3200);
+    }, type === 'error' ? 8000 : (c.duration||3200));
   };
 
   // Helper to trigger automated VPN reconnection on unexpected drop
@@ -433,6 +440,14 @@ export default function App() {
           console.log('[VihtVPN] VPN state changed:', data);
           if (data?.state) {
             const previousState=connectionStateRef.current;
+            if(previousState==='connected'&&data.state==='connecting'&&!manualDisconnectRef.current&&isAndroid){
+              reconnectAttemptsRef.current=1;
+              if(settingsRef.current.notifyLost!==false)showToast('Восстанавливаем соединение','info');
+            }
+            if(data.state==='connected'&&data.connectionId&&currentServerRef.current?.id!==data.connectionId){
+              const match=serversRef.current.find(s=>s.id===data.connectionId);
+              if(match){currentServerRef.current=match;setCurrentServer(match)}
+            }
             setConnectionState(data.state);
             setConnectionError(data.state === 'error' ? data.error || '' : '');
             if(data.serverName) setNativeServerName(data.serverName);
@@ -449,9 +464,9 @@ export default function App() {
                 clearTimeout(reconnectTimerRef.current);
                 reconnectTimerRef.current = null;
               }
-              if (!data.snapshot && previousState !== 'connected' && settingsRef.current.notifyConnected !== false) {
+              if (!data.snapshot && previousState !== 'connected' && (reconnectAttemptsRef.current>0?settingsRef.current.control?.restored!==false:settingsRef.current.notifyConnected !== false)) {
                 const name=data.serverName||currentServerRef.current?.name;
-                showToast(data.message || (name ? `VPN подключён · ${name}` : 'VPN подключён'), 'success');
+                showToast(reconnectAttemptsRef.current>0?'Соединение восстановлено':data.message || (name ? `VPN подключён · ${name}` : 'VPN подключён'), 'success');
               }
             } else if (data.state === 'disconnected') {
               clearTimeout(stableConnectionTimerRef.current);
@@ -771,11 +786,11 @@ export default function App() {
     const handover=serverHandover.current||['connected','connecting'].includes(connectionStateRef.current);
     serverHandover.current=handover;setCurrentServer(srv);currentServerRef.current=srv;
     clearTimeout(reconnectTimerRef.current);reconnectTimerRef.current=null;reconnectAttemptsRef.current=0;
-    if(!handover){showToast('Выбран сервер: '+srv.name,'success');return;}
+    if(!handover){if(settingsRef.current.control?.serverChange!==false)showToast('Выбран сервер: '+srv.name,'success');return;}
     manualDisconnectRef.current=true;hadConnectedSessionRef.current=false;clearTimeout(stableConnectionTimerRef.current);setConnectionState('disconnecting');
     try{await window.electronAPI?.vpnDisconnect();if(epoch!==serverSelectionEpoch.current)return;
       manualDisconnectRef.current=false;setConnectionState('connecting');
-      const result=await connectToServer(srv,settingsRef.current);if(epoch!==serverSelectionEpoch.current||result?.cancelled)return;
+      const result=await connectToServer(srv,settingsRef.current,true);if(epoch!==serverSelectionEpoch.current||result?.cancelled)return;
       if(!result?.ok){setConnectionState('error');showToast(result?.error||'Ошибка подключения к серверу','error');}
     }catch(error){if(epoch===serverSelectionEpoch.current){setConnectionState('error');showToast('Ошибка при переключении сервера','error');}}
     finally{if(epoch===serverSelectionEpoch.current)serverHandover.current=false;}
@@ -897,7 +912,7 @@ export default function App() {
   }, [token]);
 
   const handleUpdateSetting = useCallback(async (key, value) => {
-    const networkChange = ['killSwitch', 'allowLan', 'bypassRussia', 'dnsAdblock', 'legacyVpnCore', 'excludedApps', 'excludedDomains', 'bypassRules', 'detailedLogs'].includes(key);
+    const networkChange = ['dnsServer','appMode','performance','killSwitch', 'allowLan', 'bypassRussia', 'dnsAdblock', 'legacyVpnCore', 'excludedApps', 'excludedDomains', 'bypassRules', 'detailedLogs'].includes(key);
     if ((networkChange || key === 'autoReconnect') && settingsChangeRef.current) {
       showToast('Дождитесь применения предыдущей сетевой настройки', 'info');
       return {ok:false,error:'Дождитесь применения предыдущей сетевой настройки'};
@@ -911,7 +926,7 @@ export default function App() {
     try {
       localStorage.setItem('viht_settings', JSON.stringify(next));
       let result = { ok: true };
-      if (['autoLaunch', 'startMinimized'].includes(key)) {
+      if(key==='control'){result=await studio('save',value)} else if (['autoLaunch', 'startMinimized'].includes(key)) {
         result = await window.electronAPI?.setLoginItemSettings?.({ openAtLogin: Boolean(next.autoLaunch), startMinimized: Boolean(next.startMinimized) });
       } else if (['minimizeToTray', 'notifyUpdate', 'notifyNews', 'autoReconnect', 'sendDiagnostics'].includes(key)) {
         result = await window.electronAPI?.setDesktopPreferences?.({ [key]: value });
@@ -941,7 +956,7 @@ export default function App() {
     window.electronAPI?.setDesktopPreferences?.({ minimizeToTray: settingsRef.current.minimizeToTray !== false, notifyUpdate: settingsRef.current.notifyUpdate !== false, notifyNews:settingsRef.current.notifyNews!==false, autoReconnect:settingsRef.current.autoReconnect!==false }).catch(() => {});
     return window.electronAPI?.onUpdateAvailable?.(release => {
       setAvailableUpdate(release);
-      if (settingsRef.current.notifyUpdate !== false) showToast('Доступна версия ' + release.version + '. Скачать можно в панели сверху.', 'info');
+      if (settingsRef.current.notifyUpdate !== false&&settingsRef.current.control?.updateNotice!==false) showToast('Доступна версия ' + release.version + '. Скачать можно в панели сверху.', 'info');
     });
   }, []);
 
@@ -1024,15 +1039,16 @@ export default function App() {
 
   useEffect(()=>{document.documentElement.dataset.vihtTheme=settings?.theme||'emerald'},[settings?.theme]);
   const currentLang = settings?.language || 'ru';
+  const centerAttrs=useCenterRuntime({settings,user,token,connectionState,currentServer,setActiveTab,handleToggleConnection,showToast});
 
   return (
-    <div ref={glassRef} {...(isAndroid ? designAttributes(settings.design) : {})} className={`fluent-window liquid-window theme-${settings?.theme || 'emerald'} ${isWindowDragging ? 'is-window-dragging' : ''} ${isMobile ? 'is-mobile' : ''} ${isAndroid ? 'is-android' : ''}`}>
+    <div {...centerAttrs} ref={glassRef} {...(isAndroid ? designAttributes(settings.design) : {})} className={`fluent-window liquid-window theme-${settings?.theme || 'emerald'} ${isWindowDragging ? 'is-window-dragging' : ''} ${isMobile ? 'is-mobile' : ''} ${isAndroid ? 'is-android' : ''}`}>
       {/* Living Ambient Aura (Dynamic Island / Fluent glow) */}
       <LiquidBackdrop />
 
       {/* Native Windows 11 TitleBar */}
       <TitleBar state={connectionState} lang={currentLang} toast={toast} clearToast={()=>setToast(null)}
-        update={<UpdateBanner enabled={settings.notifyUpdate!==false} release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>} title="Viht" isConnected={connectionState === 'connected'} user={user} onOpenHelp={handleOpenHelp} onOpenNews={()=>window.dispatchEvent(new Event('viht-open-news'))} newsUnread={newsUnread} minimizeToTray={settings.minimizeToTray !== false} />
+        update={<UpdateBanner enabled={settings.notifyUpdate!==false&&settings.control?.updateNotice!==false} release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>} title="Viht" isConnected={connectionState === 'connected'} user={user} onOpenHelp={handleOpenHelp} onOpenNews={()=>window.dispatchEvent(new Event('viht-open-news'))} newsUnread={newsUnread} minimizeToTray={settings.minimizeToTray !== false} />
       <OwnerPairConfirmation onOpen={()=>setActiveTab('devices')} onAdded={()=>window.dispatchEvent(new Event('viht-devices-refresh'))}/>
       <VpnDiagnosticsPanel server={currentServer}/>
       <IosDeviceAccess allowOpen={false} copyLink={link=>window.electronAPI.copyText(link)} enabled={!!token&&!!user&&!user.is_guest} request={(action,body)=>iosCabinetRequest(token,action,body)} qrForLink={async link=>{const r=await window.electronAPI.inviteQr(link);if(!r.ok)throw Error(r.error);return r.dataUrl}} onChanged={()=>window.dispatchEvent(new Event("viht-devices-refresh"))}/>
@@ -1083,7 +1099,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    <MainVpnScreen accessDisabled={['disabled','mismatch'].includes(guestState)}
+                    <MainVpnScreen prefs={settings.control||{}} accessDisabled={['disabled','mismatch'].includes(guestState)}
                       user={user}
                       currentServer={connectionState === 'connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer}
                       connectionState={connectionState}
@@ -1108,7 +1124,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    <ServersScreen accessDisabled={['disabled','mismatch'].includes(guestState)}
+                    <ServersScreen performanceMode={settings.performance} accessDisabled={['disabled','mismatch'].includes(guestState)}
                       servers={servers}
                       currentServer={connectionState === 'connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer}
                       connectionState={connectionState}
@@ -1172,7 +1188,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    <SettingsScreen initialCategory={focusUpdates ? 'updates' : 'connection'}
+                    <SettingsScreen notify={showToast} server={currentServer} state={connectionState} measure={handleRefreshPing} initialCategory={focusUpdates ? 'updates' : 'connection'}
                       settings={settings}
                       onUpdateSetting={handleUpdateSetting}
                       clientVersion={appVersion}

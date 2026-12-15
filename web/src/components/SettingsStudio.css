@@ -1,0 +1,102 @@
+.studioPage{--ink:#f2f7ff;--faint:#a4b9ce;--edge:1px solid #d5efff1c;--tone:#99efdc;--tint:color-mix(in srgb,var(--tone) 12%,transparent);flex:none;box-sizing:border-box;width:min(100%,580px);margin-inline:auto;padding:5px 15px calc(115px + env(safe-area-inset-bottom,0px));color:var(--ink);font:500 14px/1.38 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.studioPage *{box-sizing:border-box}
+.studioPage button,.scOptions button,.scStar{appearance:none;cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s,background .22s}
+.studioPage button:active:not(:disabled),.scOptions button:active{transform:scale(.97)}
+.studioPage button:disabled,.scOptions button:disabled{opacity:.52}
+.studioPage :focus-visible,.scOptions :focus-visible{outline:2px solid var(--tone,#a8ffed);outline-offset:-2px}
+.scHead,.scSearch,.scRow,.scForm,.scSlider span,.scHero,.scModes>div,.scMode,.scOptions>div,.scSwatches{display:flex;align-items:center;gap:10px}
+.scHead{min-height:44px;margin-bottom:12px}
+.scHead h1{font-size:clamp(20px,6.6vw,27px);font-weight:750;line-height:1.15;letter-spacing:-.9px;overflow-wrap:anywhere;margin:0}
+.scHead button,.scGlyph,.scHalo{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:17px;color:var(--tone);background:var(--tint);border:var(--edge)}
+.scHead .scVer{margin-left:auto;border-radius:40px;padding-inline:12px;height:35px;width:auto;font-size:12px}
+.scStack{display:flex;flex-direction:column;gap:12px}
+.scSearch,.scGroup,.scModes,.scDetails,.scReport,.studioPage .scHero{border:var(--edge);background:linear-gradient(125deg,#bddcff0d,#6ca3de06),#10203380;box-shadow:inset 0 1px #fff1;border-radius:24px;padding:0 14px}
+.scSearch{height:46px;color:#a6c1d9;transition:border-color .22s,box-shadow .22s}
+.scSearch:focus-within{border-color:var(--tone);box-shadow:0 0 22px #80ecd811}
+.scSearch input,.scForm input{flex:1;min-width:0;background:none;color:var(--ink);font-size:15px;outline:none!important;border:0}
+.scSearch input::placeholder,.scForm input::placeholder{color:#93a9bf}
+.studioPage .scHero{position:relative;isolation:isolate;overflow:hidden;padding:18px 16px;text-align:left;background:linear-gradient(120deg,#153f4e,#151d39);gap:14px}
+.scHalo{background:linear-gradient(135deg,#bdfff62b,#68efc415);height:51px;width:51px;color:#c2fff2;border-radius:19px;box-shadow:inset 0 1px #fff5,0 0 25px #7affdd23}
+.scHero strong{font-size:17px}
+.scText{flex:1;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.scText strong,.scOptions strong,.scModes strong,.scGroup h3{font-weight:650;letter-spacing:-.18px}
+.scText small,.scRow small,.scModes small,.scNote,.scDetails p,.scNumbers small,.scVersion p,.scVersion small{color:var(--faint,#acc4d7);font-size:12px;line-height:1.42;white-space:normal}
+.scModes{padding:14px}
+.scModes>div{gap:3px;margin:12px -5px 10px}
+.scModes button{isolation:isolate;flex:1;position:relative;display:grid;justify-items:center;gap:6px;color:var(--faint);font-size:clamp(10px,2.9vw,12px);padding:11px 0;letter-spacing:-.25px}
+.scModes button i{position:absolute;inset:0;border:1px solid #96fae24a;border-radius:17px;background:linear-gradient(135deg,#9ef6f331,#6db4ff11);z-index:-1;box-shadow:inset 0 1px #fff2}
+.scModes button[aria-pressed=true]{color:var(--tone)}
+.scModes button[aria-pressed=true] svg{animation:scPop .46s}
+.scModes small{display:block;min-height:2.7em}
+.scGroup{overflow:hidden;padding-block:2px}
+.scGroup h3{font-size:15px;margin:15px 0 4px}
+.studioPage .scRow{min-height:56px;padding:12px 0;width:100%;text-align:left;justify-content:space-between}
+.scRow+.scRow,.scOptions+.scRow,.scRow+.scOptions,.scSlider+.scSlider,.scOptions+.scOptions{border-top:var(--edge)}
+.scRow>svg{color:var(--tone);flex:none}
+.scRow>small{max-width:60%;text-align:right;overflow-wrap:anywhere}
+.scRow.scLink{padding-block:8px;gap:12px}
+.scLink>svg{color:#8ba3bb}
+.scGlyph{height:36px;width:36px;border-radius:14px;color:var(--tile);background:color-mix(in srgb,var(--tile) 13%,transparent);border-color:color-mix(in srgb,var(--tile) 20%,transparent)}
+.scLink:active .scGlyph{animation:scPop .36s}
+.scTrack{width:48px;height:28px;flex:none;display:flex;align-items:center;padding:3px;border-radius:20px;box-shadow:inset 0 0 0 1px #edffff2e,inset 0 2px 6px #0002;background:#485369;transition:box-shadow .32s,background .24s}
+.scTrack i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#113d46;background:linear-gradient(140deg,#fff,#e1f1ff);box-shadow:0 2px 5px #11243e6e}
+.scToggle[aria-checked=true] .scTrack{background:var(--tone);box-shadow:0 0 16px var(--tint),inset 0 1px 2px #fff9}
+.scToggle[aria-checked=true] .scTrack i{box-shadow:-5px 0 8px #fff7,0 2px 5px #164f6044}
+.scRow input[type=time]{padding:10px;border:var(--edge);background:#d5eeff0b;font:inherit;border-radius:13px;color:var(--tone);color-scheme:dark}
+.scOptions,.scSlider{display:grid;gap:10px;padding-block:13px}
+.scOptions>div,.scSwatches{flex-wrap:wrap;gap:6px}
+.scOptions>div button,.scForm button,.studioPage .scMain,.scOptions>button{padding:10px 12px;border:1px solid #d9eaff20;background:#9bd3ff09;border-radius:15px;min-height:41px;font-size:12px;font-weight:650;flex:1 0 auto;color:#c1d4e5}
+.scOptions button[aria-pressed=true]{color:var(--tone,#9df4db);border-color:var(--tone,#9df4db);background:var(--tint,#83edc921)}
+.scSlider span{justify-content:space-between}
+.scSlider input{width:100%;height:28px;margin:0;accent-color:var(--tone)}
+.scForm{padding:9px 0 15px}
+.scForm input{border-radius:14px;border:var(--edge);padding:11px 12px;background:#020b1a66}
+.scForm button,.studioPage .scMain{background:linear-gradient(115deg,var(--tone),#b0e6ff);color:#071e32}
+.scNote{margin:4px 3px 12px}
+.scSwatches{padding-block:10px;justify-content:center}
+.scSwatches button{display:grid;place-items:center;border-radius:16px;border:2px solid transparent;width:40px;height:40px;color:#10243a}
+.scSwatches button[aria-pressed=true]{border-color:white}
+.scDetails{padding-block:12px;overflow-wrap:anywhere}
+.scDetails summary{line-height:1.5;cursor:pointer;padding:4px 0;color:var(--tone)}
+.scDetails[open] summary{margin-bottom:10px}
+.scReport{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 monospace;padding:14px;margin:0}
+.scNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-block:12px}
+.scNumbers span{display:grid;gap:6px;background:#a4caff09;border-radius:15px;padding:11px;overflow-wrap:anywhere}
+.scGraph{color:var(--tone);padding-top:8px}
+.scGraph>div{display:flex;align-items:end;gap:2px;height:108px;padding-top:12px}
+.scGraph button{height:100%;flex:1;display:flex;align-items:end}
+.scGraph button i{width:100%;border-radius:7px;background:linear-gradient(var(--tone),#779df94f);transition:height .3s;opacity:.5}
+.scGraph button[aria-pressed=true] i{opacity:1}
+.scVersion{display:grid;justify-items:center;padding:21px 14px;gap:11px;background:radial-gradient(ellipse at 50% 0%,#66b7f333,transparent 70%),#101d2eaa}
+.scVersion h2,.scVersion p{margin:0}
+.scVersion>svg{color:var(--tone)}
+.scVersion progress,.studioPage .scMain{width:100%;accent-color:var(--tone)}
+.scVersion [role=alert]{color:#ffb7bf}
+.scVersion .scMain+.scMain{background:#d8f6ff0b;color:var(--ink)}
+.scBypass{--tone:#95ffdf;--tint:#95ffdf22}
+.scBypass .bypass-app-row{display:flex;align-items:center;gap:7px}
+.scBypass .bypass-app-row>span{min-width:0;flex:1}
+.scBypass .scStar{width:30px;font-size:20px;color:#b6cadd}
+.scBypass .scStar[aria-pressed=true]{color:#ffd681}
+.scPreview{height:108px;display:grid;place-content:center;background:radial-gradient(ellipse at 50% 110%,#278a9b70,transparent);border-radius:20px}
+.scPreview span{width:79px;height:79px;display:grid;place-items:center;color:#acfbff;background:linear-gradient(135deg,#a4e5ff55,#192e43);border:1px solid #c2faff5c;border-radius:50%;transition:all .3s}
+[data-orb=ring] :is(.frostHome button.frostOrb,.scPreview span){border:3px solid #89e8ff;box-shadow:inset 0 0 22px #57d8ff88,0 0 22px #57d8ff55;background:#061b30bd}
+[data-orb=sphere] :is(.frostHome button.frostOrb,.scPreview span){background:radial-gradient(circle at 34% 15%,#d1fffac9,#347d9b 28%,#0b2440 74%,#86c7ff);box-shadow:0 18px 32px #0005}
+[data-orb=flat] :is(.frostHome button.frostOrb,.scPreview span){background:#122a3a;box-shadow:none;border:1px solid #9edaf66a}
+[data-orb=flat] .frostRing,[data-scenery=plain] .frostHome .frostSky,[data-scenery=space] .frostHome .frostPines,[data-scenery=aurora] .frostHome .frostPines,[data-scenery=aurora] .frostHome .frostSky i{display:none}
+[data-scenery=plain] .frost.frostHome{background:#101f2c}
+[data-scenery=space] :is(.frost.frostHome,.scPreview){background:radial-gradient(ellipse at 100% 20%,#443773,#0a122a 60%)}
+[data-scenery=space] .frostHome .frostSky i{animation:scStar 4s infinite alternate}
+[data-scenery=aurora] :is(.frost.frostHome,.scPreview){background:linear-gradient(130deg,#104153,#2c2864,#155452);background-size:190% 190%;animation:scSky 10s ease infinite alternate}
+[data-snow="0"] .frostSky i,[data-snow="1"] .frostSky i:nth-of-type(n+7),[data-snow="2"] .frostSky i:nth-of-type(n+17){display:none}
+[data-power=eco] :is(.frostSky i,.plLights b,.frostLight,.plLights i),[data-motion=low] :is(.frostSky i,.plLights b,.scHalo,.frostLight,.plLights i){animation:none!important}
+[data-motion=more] .frostSky i{animation-duration:4s!important}
+[data-blur="0"]{--studio-blur:0px}[data-blur="1"]{--studio-blur:6px}[data-blur="2"]{--studio-blur:15px}[data-blur="3"]{--studio-blur:28px}
+.liquid-window.is-android[data-blur] :is(.ios-bottom-bar__island,.frostPlace,.frostSub,.scSearch){backdrop-filter:blur(var(--studio-blur)) saturate(145%)}
+[data-mask=yes] .plProfile :is(.plMonogram,.plWho .plText strong,.plWho .plText span,.plAccount .plText span,.plAccount .plText strong){filter:blur(6px);user-select:none;pointer-events:none}
+[data-motion=off] *{animation:none!important;transition:none!important}
+@keyframes scSky{to{background-position:100% 100%}}
+@keyframes scStar{to{opacity:.1}}
+@keyframes scPop{40%{transform:scale(1.19) rotate(-8deg)}}
+@media(max-width:350px){.studioPage{padding-inline:10px}.scHead h1{font-size:20px}.scGroup,.scModes{padding-inline:10px}.scModes button{font-size:10px}.scForm button{padding-inline:7px}}
+@media(prefers-reduced-motion:reduce){.studioPage *{animation:none!important;transition:none!important}}

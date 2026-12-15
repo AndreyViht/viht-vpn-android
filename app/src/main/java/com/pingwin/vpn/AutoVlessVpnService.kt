@@ -169,7 +169,7 @@ class AutoVlessVpnService :
             getString(R.string.vpn_service_starting)
         )
 
-        notificationTask = recoveryTimer.scheduleWithFixedDelay({ if(!destroyed && VpnRunStore.desired(this) && VpnStatus.state.value in setOf(VpnConnectionState.CONNECTED,VpnConnectionState.CONNECTING)) runCatching { xrayRuntime?.publishTraffic(); val now=android.os.SystemClock.elapsedRealtime(); if(now-lastNotificationTick>=3000){lastNotificationTick=now;updateForegroundNotification("VPN работает")} } },1,1,java.util.concurrent.TimeUnit.SECONDS)
+        notificationTask = recoveryTimer.scheduleWithFixedDelay({ if(!destroyed && VpnRunStore.desired(this) && VpnStatus.state.value in setOf(VpnConnectionState.CONNECTED,VpnConnectionState.CONNECTING)) runCatching { xrayRuntime?.publishTraffic(); val now=android.os.SystemClock.elapsedRealtime(); if(now-lastNotificationTick>=3000){lastNotificationTick=now;Studio.sample(this);updateForegroundNotification("VPN работает")} } },1,1,java.util.concurrent.TimeUnit.SECONDS)
     }
 
     private var libboxSetup = false
@@ -422,7 +422,7 @@ class AutoVlessVpnService :
                 VpnStatus.set(
                     VpnConnectionState.CONNECTED
                 )
-                everConnected = true; retryAttempt = 0
+                everConnected = true; retryAttempt = 0; runCatching { Studio.widget(this) }
                 VpnRunStore.markVerified(this)
                 VpnStatus.healthPort = prepared.second
                 startHealthChecks(prepared.second, startId)
@@ -495,7 +495,12 @@ class AutoVlessVpnService :
         synchronized(recoveryLock) {
             if (recoveryPending) return
             recoveryPending = true
-            val delay = VpnRecoveryPolicy.delayMillis(retryAttempt)
+            val cfg=Studio.vpn(this)
+            val delay=when(cfg.optString("performance")){
+                "fast","game"->maxOf(500L,VpnRecoveryPolicy.delayMillis(retryAttempt)/2L)
+                "eco"->VpnRecoveryPolicy.delayMillis(retryAttempt)*2L
+                else->VpnRecoveryPolicy.delayMillis(retryAttempt)
+            }
             retryAttempt = minOf(5,retryAttempt+1)
             try { recoveryTask = recoveryTimer.schedule({
                 if (!executor.isShutdown) executor.execute {
@@ -531,7 +536,13 @@ class AutoVlessVpnService :
                     if (!VpnRecoveryPolicy.allowed(VpnRunStore.desired(this),destroyed,request,latestServiceStartId)) return@execute
                     if (DeviceAccessPolicy.denied(device)) { VpnRunStore.stop(this); stopVpn(request); VpnStatus.fail("Устройство отключено в подписке",false); return@execute }
                     }
-                    if (VpnRecoveryPolicy.allowed(VpnRunStore.desired(this),destroyed,request,latestServiceStartId)) startVpn(source,id,request)
+                    val options=Studio.vpn(this)
+                    val fallback=if(options.optBoolean("failover")&&retryAttempt>=2&&permitted.optBoolean("ok")){
+                        ConnectionStore.loadAll(this).filter{it.id!=id}.firstNotNullOfOrNull{entry->
+                            runCatching{VihtVpnConfig.build(ConnectionProfileParser.parse(entry.link),options) to entry.id}.getOrNull()
+                        }
+                    }else null
+                    if (VpnRecoveryPolicy.allowed(VpnRunStore.desired(this),destroyed,request,latestServiceStartId)) startVpn(fallback?.first?:source,fallback?.second?:id,request)
                     } catch (failure: Exception) {
                         DiagnosticLogStore.append(this,"Повторное восстановление VPN: " + failure.localizedVpnMessage(this))
                         if (VpnRecoveryPolicy.allowed(VpnRunStore.desired(this),destroyed,request,latestServiceStartId)) requestRecovery(request)
@@ -685,6 +696,7 @@ class AutoVlessVpnService :
     }
 
     override fun onDestroy() {
+        runCatching { Studio.sample(this) }
         destroyed = true
         recoveryTimer.shutdownNow()
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }; wakeLock = null
@@ -698,7 +710,7 @@ class AutoVlessVpnService :
         VpnStatus.setActiveConnectionId(null)
         if (VpnStatus.state.value != VpnConnectionState.ERROR) VpnStatus.set(VpnConnectionState.DISCONNECTED)
         DevicePresenceReporter.stopped(this)
-        super.onDestroy()
+        runCatching { Studio.widget(this) }; super.onDestroy()
     }
     override fun onTaskRemoved(rootIntent: Intent?) {
         // The started foreground VPN belongs to the service, not the closed UI task.
@@ -823,7 +835,7 @@ class AutoVlessVpnService :
         val builder = Builder().setSession("Viht · Xray test").setMtu(1400)
             .addAddress("172.19.0.1", 30).addAddress("fdfe:dcba:9876::1", 126)
             .addRoute("0.0.0.0", 0).addRoute("::", 0)
-            .addDnsServer(if (settings.optBoolean("dnsAdblock", true)) "94.140.14.14" else "1.1.1.1")
+            .addDnsServer(Studio.dns(settings))
         // Includes our UID: Xray's child sockets must never be captured by our TUN.
         AppRoutingConfigurator.apply(this, builder, RoutingSettingsStore.load(this))
         val network = physicalDefaultNetwork ?: error("Нет физического подключения к сети")
@@ -939,7 +951,7 @@ class AutoVlessVpnService :
         builder.addRoute("::", 0)
 
         builder.addDnsServer(
-            "1.1.1.1"
+            Studio.dns(Studio.vpn(this))
         )
 
         AppRoutingConfigurator.apply(

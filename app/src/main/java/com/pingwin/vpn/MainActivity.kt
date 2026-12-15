@@ -47,7 +47,8 @@ import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
+    val guard=StudioGuard(this)
     companion object {
         private var vkInitialized = false
     }
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() { super.onStart(); AppVisibility.setForeground(true); UpdateScheduler.sync(this); AppAnnouncements.schedule(this) }
     override fun onResume() {
         super.onResume()
+        guard.resume()
         AppVisibility.setForeground(true)
         if (::webView.isInitialized) webView.onResume()
         if (::bridge.isInitialized && isUiReady) {
@@ -162,7 +164,7 @@ class MainActivity : ComponentActivity() {
         if (::webView.isInitialized) webView.onPause()
         super.onPause()
     }
-    override fun onStop() { AppVisibility.setForeground(false); super.onStop() }
+    override fun onStop() { guard.stop(); AppVisibility.setForeground(false); super.onStop() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); if (::bridge.isInitialized) bridge.completeBrowserAuth(intent.data); if (::bridge.isInitialized && isTrustedPage) bridge.pageReady() }
     suspend fun addQuickTile(): org.json.JSONObject {
         if (Build.VERSION.SDK_INT < 33) {
@@ -244,6 +246,7 @@ class MainActivity : ComponentActivity() {
             addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         setContentView(root)
+        guard.applyPrivacy()
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())

@@ -1,3 +1,4 @@
+import {pingPeriod} from './centerEngine.mjs';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {motion, useReducedMotion} from 'framer-motion';
 import {Activity, Check, RefreshCw, Pause, Play, ArrowDownUp} from 'lucide-react';
@@ -26,7 +27,7 @@ function median(values) {
   return Math.round((sorted[middle] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2);
 }
 
-function useLivePing(servers, enabled) {
+function useLivePing(servers, enabled, period) {
   const [samples, setSamples] = useState({});
   const [measuring, setMeasuring] = useState(false);
   const [error, setError] = useState('');
@@ -72,7 +73,7 @@ function useLivePing(servers, enabled) {
     setMeasuring(false);
     if (!enabled) return;
     void measure();
-    const interval = setInterval(measure,3000);
+    const interval = setInterval(measure,period);
     const resume = () => { if (!document.hidden && !window.__vihtUiBackground) void measure(); };
     document.addEventListener('visibilitychange',resume);
     window.addEventListener('focus',resume);
@@ -83,11 +84,11 @@ function useLivePing(servers, enabled) {
       document.removeEventListener('visibilitychange',resume);
       window.removeEventListener('focus',resume);
     };
-  }, [enabled, signature, measure]);
+  }, [enabled, signature, measure,period]);
   return {samples, measuring, error, measure};
 }
 
-export default React.memo(function ServersScreen({accessDisabled=false,servers=[],currentServer,connectionState,onSelectServer,onRefreshKeys,refreshingKeys,lang='ru'}) {
+export default React.memo(function ServersScreen({performanceMode,accessDisabled=false,servers=[],currentServer,connectionState,onSelectServer,onRefreshKeys,refreshingKeys,lang='ru'}) {
   const [live,setLive] = useState(true);
   const [syncResult,setSyncResult] = useState('');
   const [syncTime,setSyncTime] = useState(null);
@@ -95,7 +96,7 @@ export default React.memo(function ServersScreen({accessDisabled=false,servers=[
   const mounted = useRef(true);
   const syncFlight = useRef(false);
   const reduced = useReducedMotion();
-  const {samples,measuring,error} = useLivePing(servers,live && !accessDisabled);
+  const {samples,measuring,error} = useLivePing(servers,live && !accessDisabled,pingPeriod(performanceMode));
   const best = servers.map(server => {
     const sample = samples[server.id];
     const recent = (sample?.history || []).slice(-5);
@@ -145,7 +146,7 @@ export default React.memo(function ServersScreen({accessDisabled=false,servers=[
         <Activity size={17} className={measuring&&live?'frostPulse':''}/>{live?(english?'Live ping':'Живой пинг'):(english?'Resume ping':'Включить пинг')}
         {live?<Pause size={13}/>:<Play size={13}/>}
       </button>
-      <span>{syncTime?new Date(syncTime).toLocaleTimeString(english?'en-GB':'ru-RU',{hour:'2-digit',minute:'2-digit'}):live?(english?'Every 3 s':'Каждые 3 с'):(english?'Paused':'Пауза')}</span>
+      <span>{syncTime?new Date(syncTime).toLocaleTimeString(english?'en-GB':'ru-RU',{hour:'2-digit',minute:'2-digit'}):live?(english?'Every '+pingPeriod(performanceMode)/1000+' s':'Каждые '+pingPeriod(performanceMode)/1000+' с'):(english?'Paused':'Пауза')}</span>
     </div>
     {accessDisabled&&<p role="alert" className="frostNotice">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}
     {(error||syncResult)&&<p className="frostNotice" role="status">{error||syncResult}</p>}

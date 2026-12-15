@@ -26,9 +26,9 @@
         </intent>
     </queries>
 
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
 
@@ -109,8 +109,8 @@
             android:name=".LauncherGreen"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@drawable/viht_winter_icon"
+            android:roundIcon="@drawable/viht_winter_icon"
             android:label="${appLabel}"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -208,6 +208,10 @@
         <service android:name=".VihtTileService" android:label="Viht" android:icon="@drawable/ic_viht_tile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
+        <receiver android:name=".VihtWidget" android:label="Viht VPN" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/viht_widget_info"/>
+        </receiver>
     </application>
 
 </manifest>

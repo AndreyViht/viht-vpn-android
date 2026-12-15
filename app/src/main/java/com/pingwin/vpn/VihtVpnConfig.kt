@@ -15,7 +15,7 @@ object VihtVpnConfig {
         }
         val bootstrap = JSONObject().put("type", "udp").put("tag", "bootstrap").put("server", "1.1.1.1")
         val remote = JSONObject().put("type", "udp")
-            .put("tag", "remote").put("server", if (settings.optBoolean("dnsAdblock", true)) "94.140.14.14" else "1.1.1.1").put("detour", "proxy")
+            .put("tag", "remote").put("server", Studio.dns(settings)).put("detour", "proxy")
         val dnsRules = JSONArray()
         val directIps = excluded.filter { it.matches(Regex("[0-9]+(\\.[0-9]+){3}")) }
         val directDomains = (excluded.filterNot { it in directIps } + if(routing.bypassRussiaSites) VpnBypassSettings.russianDomains else emptyList()).distinct()

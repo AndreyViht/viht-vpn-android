@@ -49,6 +49,7 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
             try {
                 val args = JSONArray(arguments)
                 val result: Any = when(method) {
+                    "studio" -> Studio.handle(activity,args.getString(0),args.optJSONObject(1)?:JSONObject(),updates)
                     "scanInvite" -> activity.scanInvite(args.optJSONObject(0)?.optString("purpose") ?: "guest")
                     "ackScanResult" -> {AndroidSessionStore.acknowledgeScan(activity,args.getString(0));ok()}
                     "guestInvite" -> {
@@ -259,7 +260,8 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
         VpnBypassSettings.domains(settings); VpnBypassSettings.packages(settings)
         val previous = JSONObject(preferences.getString("vpnSettings", "{}") ?: "{}")
         DiagnosticLogStore.setDetailedEnabled(activity, settings.optBoolean("detailedLogs",false))
-        val changed = previous.optBoolean("legacyVpnCore", false) != settings.optBoolean("legacyVpnCore", false) || listOf("bypassRussia", "dnsAdblock", "allowLan", "detailedLogs").any { previous.optBoolean(it, true) != settings.optBoolean(it, true) } || VpnBypassSettings.domains(previous)!=VpnBypassSettings.domains(settings) || VpnBypassSettings.packages(previous)!=VpnBypassSettings.packages(settings)
+        Studio.dns(settings)
+        val changed = previous.optJSONObject("bypassRules")?.optString("mode")!=settings.optJSONObject("bypassRules")?.optString("mode") || listOf("dnsServer","appMode","performance").any{previous.optString(it)!=settings.optString(it)} || previous.optBoolean("legacyVpnCore", false) != settings.optBoolean("legacyVpnCore", false) || listOf("bypassRussia", "dnsAdblock", "allowLan", "detailedLogs").any { previous.optBoolean(it, true) != settings.optBoolean(it, true) } || VpnBypassSettings.domains(previous)!=VpnBypassSettings.domains(settings) || VpnBypassSettings.packages(previous)!=VpnBypassSettings.packages(settings)
         val state=VpnStatus.state.value
         if(changed && state==VpnConnectionState.CONNECTING) return error("Дождитесь завершения подключения")
         if(!changed || state in setOf(VpnConnectionState.DISCONNECTED,VpnConnectionState.ERROR)) {

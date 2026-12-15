@@ -60,6 +60,7 @@
     startNativeYandex: () => call('startNativeYandex'),
     startNativeVk: () => call('startNativeVk'),
     checkVpnConnection: (server) => call('checkVpnConnection', [server], 45000),
+    studio: (action,data={})=>call('studio',[action,data]),
     vpnHaptic: () => call('vpnHaptic'),
     startAuthServer: provider => call('startAuthServer', [provider]), cancelAuthServer: () => call('cancelAuthServer'),
     onAuthSuccess: callback => subscribe('auth-success', callback), onAuthError: callback => subscribe('auth-error', callback),

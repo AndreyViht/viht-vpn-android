@@ -29,7 +29,7 @@ class UpdateCheckWorker(
 
         return runCatching {
             val release =
-                UpdateChecker.getLatestRelease()
+                UpdateChecker.getLatestRelease(Studio.config(applicationContext).optBoolean("beta"))
 
             val updateAvailable =
                 UpdateChecker.isNewerVersion(
@@ -50,6 +50,11 @@ class UpdateCheckWorker(
                 )
             }
 
+            val options=Studio.config(applicationContext)
+            if(updateAvailable&&options.optBoolean("autoApk")&&Studio.wifi(applicationContext)&&UpdateReleaseCache.trusted(release)){
+                val state=DirectUpdateDownload.state(applicationContext,release)
+                if(state==null||state.status!=android.app.DownloadManager.STATUS_SUCCESSFUL)DirectUpdateDownload.start(applicationContext,release)
+            }
             val lastNotifiedVersion =
                 UpdateSettingsStore.getLastNotifiedVersion(
                     applicationContext
@@ -57,7 +62,7 @@ class UpdateCheckWorker(
 
             if (
                 updateAvailable &&
-                lastNotifiedVersion != release.version
+                lastNotifiedVersion != release.version && !Studio.quiet(applicationContext) && Studio.config(applicationContext).optBoolean("updateNotice",true)
             ) {
                 val notificationShown =
                     showUpdateNotification(

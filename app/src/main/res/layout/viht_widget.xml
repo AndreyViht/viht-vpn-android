@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="10dp" android:orientation="vertical" android:background="@drawable/viht_widget_bg">
+<TextView android:id="@+id/viht_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:text="Viht VPN"/>
+<TextView android:id="@+id/viht_days" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#BCD8E6" android:textSize="12sp" android:padding="4dp" android:text="Viht ID"/>
+<Button android:id="@+id/viht_toggle" android:layout_width="match_parent" android:layout_height="42dp" android:backgroundTint="#A3EFDD" android:textSize="13sp" android:textAllCaps="false" android:textColor="#0B2433" android:text="Подключить"/>
+</LinearLayout>

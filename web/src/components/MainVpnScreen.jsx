@@ -7,8 +7,17 @@ import CountryFlag from './CountryFlag';
 import {getServerCountry} from '../services/servers';
 import {WinterSky} from './Winter';
 
-export default function MainVpnScreen({accessDisabled=false, user, currentServer, connectionState, connectedAt, connectionError, reconnecting = false, onToggleConnection, onOpenServerSelector, onRenew, lang='ru'}) {
+export default function MainVpnScreen({prefs={},accessDisabled=false, user, currentServer, connectionState, connectedAt, connectionError, reconnecting = false, onToggleConnection, onOpenServerSelector, onRenew, lang='ru'}) {
   const reduced = useReducedMotion();
+  const [ping,setPing]=useState(null);
+  useEffect(()=>{
+    setPing(null);
+    if(!currentServer?.id||!prefs.showPing)return;
+    let active=true;
+    const run=async()=>{if(document.hidden)return;try{const data=await window.electronAPI.pingServers([currentServer]);if(active)setPing(data?.[currentServer.id])}catch{if(active)setPing(null)}};
+    run();const id=setInterval(run,30000);
+    return()=>{active=false;clearInterval(id)}
+  },[currentServer?.id,prefs.showPing]);
   const connected = connectionState === 'connected';
   const pending = ['connecting', 'disconnecting'].includes(connectionState);
   const english = lang === 'en';
@@ -38,23 +47,23 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
         <motion.button type="button" className="frostOrb" aria-label={connected?(english?'Disconnect VPN':'Отключить VPN'):label}
           disabled={pending||accessDisabled||(!connected&&!currentServer)} aria-busy={pending}
           whileTap={reduced?undefined:{scale:.94}} transition={{type:'spring',stiffness:340,damping:21}}
-          onClick={()=>{void window.electronAPI?.vpnHaptic?.()?.catch?.(()=>{});onToggleConnection?.()}}>
+          onClick={()=>{if(prefs.haptic!==false)void window.electronAPI?.vpnHaptic?.()?.catch?.(()=>{});onToggleConnection?.()}}>
           <span className="frostRing" aria-hidden="true"/>
           <span key={state} className="frostPower">
             {pending?<Loader2 size={37} className="frostSpin"/>:connected?<ShieldCheck size={34}/>:connectionState==='error'?<RotateCw size={34}/>:<Power size={42}/>}
           </span>
           <strong aria-live="polite">{label}</strong>
-          {connected&&<span className="frostTimer"><SessionTimer connectedAt={connectedAt}/></span>}
+          {connected&&prefs.showTimer!==false&&<span className="frostTimer"><SessionTimer connectedAt={connectedAt}/></span>}
           {connected&&<small>{english?'Tap to disconnect':'Нажмите для отключения'}</small>}
         </motion.button>
-        {connected && <div className="winterRates">
+        {connected && prefs.showRate!==false && <div className="winterRates">
           <span><ArrowDown size={15}/>{english?'Down':'Приём'} <b><TransferValue field="speedDown"/></b></span>
           <span><ArrowUp size={15}/>{english?'Up':'Отдача'} <b><TransferValue field="speedUp"/></b></span>
         </div>}
       </div>
       <button type="button" className="frostPlace" onClick={onOpenServerSelector} disabled={accessDisabled}>
         <span className="frostFlag">{currentServer?<CountryFlag country={getServerCountry(currentServer)}/>:<Snowflake/>}</span>
-        <b>{location}</b><ChevronRight size={20}/>
+        <b>{location}</b>{prefs.showPing&&Number.isFinite(ping)&&<small>{ping} мс</small>}<ChevronRight size={20}/>
       </button>
     </div>
     {accessDisabled&&<p className="frostNotice" role="alert">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}

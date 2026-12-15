@@ -26,7 +26,7 @@ object UpdateChecker {
         val sizeBytes: Long = 0L
     )
 
-    fun getLatestRelease(): UpdateRelease {
+    fun getLatestRelease(beta:Boolean=false): UpdateRelease {
         val connection =
             (URL(LATEST_RELEASE_URL + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -58,13 +58,14 @@ object UpdateChecker {
                 )
             }
 
-            val json =
+            val stable =
                 JSONObject(
                     connection.inputStream
                         .bufferedReader()
                         .use { it.readText() }
                 )
 
+            val json=if(beta)stable.optJSONObject("beta")?:stable else stable
             val version =
                 json.getString("tag_name")
                     .removePrefix("v")
