@@ -229,7 +229,7 @@ function SettingsScreen({notify,server,state,measure,
   const quiet=useReducedMotion()||settings.control?.motion==='off';
   const [query,search]=useState(''),[pending,busy]=useState(''),[sys,system]=useState(null),[ip,setIp]=useState(''),[minutes,setMinutes]=useState('30'),[probe,setProbe]=useState(null);
   const [confirm,confirmationSheet]=useAndroidConfirmation();
-  const [ssid,setSsid]=useState(''),[refreshTime,tick]=useState(Date.now);
+  const [refreshTime,tick]=useState(Date.now);
   const mounted=React.useRef(true),lock=React.useRef(false);
   const c=sys?.config||settings.control||{};
   const refreshSystem=async()=>{try{const next=await studio('read');if(mounted.current)system(next)}catch(e){if(mounted.current)notify(e.message,'error')}};
@@ -350,14 +350,14 @@ function SettingsScreen({notify,server,state,measure,
     <div className="scGroup">
       {sw('publicWifi','Защита Wi-Fi','Подключать VPN в незнакомой сети')}
       {sw('mobile','Мобильная сеть','Подключать VPN при переходе на мобильные данные')}
-      {sw('trustedOff','Отключать в доверенных сетях','Только при точном совпадении имени Wi-Fi')}
-      {cmd('location','Распознать сеть',sys?.ssid||'Android требует точное местоположение и включённую геолокацию',action('location'),Wifi)}
-      <form className="scForm" onSubmit={e=>{e.preventDefault();const name=ssid.trim()||sys?.ssid;if(!name)return;control('trusted',[...new Set([...(c.trusted||[]),name])]);setSsid('')}}>
-       <input placeholder={sys?.ssid||'Имя Wi-Fi'} aria-label="Доверенная сеть" value={ssid} maxLength={32} onChange={e=>setSsid(e.target.value)}/><button disabled={!!pending||!(ssid.trim()||sys?.ssid)}>Добавить</button>
-      </form>
-      {(c.trusted||[]).map(name=><Row key={name} label={name} hint="Удалить из доверенных" icon={X} onClick={()=>control('trusted',c.trusted.filter(s=>s!==name))}/>)}
+      {sw('trustedOff','Отключать VPN при доверии','Только для отмеченного подключения')}
+      <Row label={sys?.trusted?'Отменить доверие':'Доверять текущему Wi-Fi'} hint={sys?.networkId?'До смены сети или завершения Viht':'Нужна активная сеть Wi-Fi'} disabled={!sys?.networkId||!!pending} onClick={()=>run('trust',async()=>{
+        if(!sys.trusted&&!await confirm('Доверять этому Wi-Fi?', 'До смены сети VPN не будет запускаться по правилу Wi-Fi. Если включено отключение, активный VPN остановится.', 'Доверять'))return;
+        await studio('trust',{on:!sys.trusted,networkId:sys.networkId});await refreshSystem();window.dispatchEvent(new Event('viht-network-rule'))
+      })}/>
+      <Row label="Обновить состояние сети" icon={RefreshCw} onClick={refreshSystem}/>
     </div>
-    <p className="scNote">Правила сети действуют при открытом Viht. Название Wi-Fi можно подделать. Добавляйте только известные сети.</p>
+    <p className="scNote">Правила работают при открытом Viht. Доверие снимается при смене подключения или завершении процесса. Названия сетей не читаются.</p>
    </>,
    apps:<div className="scGroup"><Row onClick={openApps} label="Настроить маршруты" hint="Приложения, сайты, пресеты и избранное"/>{sw('bypassRussia','Российские сервисы напрямую','Правило для доменов',true,false)}</div>,
    notifications:<>

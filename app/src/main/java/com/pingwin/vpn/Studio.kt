@@ -31,10 +31,17 @@ object Studio {
         return cm.allNetworks.any { val cap=cm.getNetworkCapabilities(it)
             cap!=null && cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && !cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
     }
-    @Suppress("DEPRECATION")
-    fun ssid(c:Context):String {
-        if(!wifi(c))return ""
-        return runCatching { c.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).connectionInfo.ssid.trim('"').takeUnless {it.contains("unknown ssid",true)} ?: "" }.getOrDefault("")
+    @Volatile private var trusted: Network?=null
+    private fun currentWifi(c:Context):Network?{
+        val cm=c.getSystemService(ConnectivityManager::class.java)
+        return cm.allNetworks.singleOrNull { val cap=cm.getNetworkCapabilities(it)
+            cap!=null&&cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)&&cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)&&!cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+    }
+    private fun isTrusted(c:Context):Boolean{
+        val current=currentWifi(c)
+        if(current!=trusted)trusted=null
+        return current!=null&&current==trusted
     }
     fun quiet(c:Context):Boolean {
         val o=config(c)
@@ -139,13 +146,13 @@ object Studio {
                 val cm=c.getSystemService(ConnectivityManager::class.java)
                 val cell=cm.allNetworks.any{val cap=cm.getNetworkCapabilities(it);cap!=null&&cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)&&cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)}
                 val w=wifi(c)
-                ok.put("online",w||cell).put("mobile",cell).put("wifi",w).put("ssid",if(w)ssid(c) else "")
+                ok.put("online",w||cell).put("mobile",cell).put("wifi",w).put("networkId",currentWifi(c)?.networkHandle?.toString()?:"").put("trusted",isTrusted(c))
             }
             "read"->{
                 sample(c)
                 val active=c.getSystemService(ConnectivityManager::class.java)
                 return ok.put("config",config(c)).put("history",JSONArray(p.getString("history","[]")?:"[]")).put("timer",p.getLong("timer",0))
-                    .put("ssid",ssid(c)).put("wifi",wifi(c)).put("online",active.getNetworkCapabilities(active.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)==true)
+                    .put("trusted",isTrusted(c)).put("networkId",currentWifi(c)?.networkHandle?.toString()?:"").put("wifi",wifi(c)).put("online",active.getNetworkCapabilities(active.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)==true)
                     .put("vpn",VpnService.prepare(c)==null).put("battery",c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName))
                     .put("notices",c.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
                     .put("apk",UpdateInstaller.getDownloadFile(c).length())
@@ -162,7 +169,13 @@ object Studio {
                 }catch(e:Exception){p.edit().putString("options",old.toString()).apply();schedule(c);throw e}
             }
             "lock"->withContext(Dispatchers.Main){c.guard.show()}
-            "location"->withContext(Dispatchers.Main){c.guard.requestWifi()}
+            "trust"->{
+                if(o.optBoolean("on")){
+                    val net=currentWifi(c)
+                    require(net!=null&&net.networkHandle.toString()==o.optString("networkId")){"Сеть изменилась. Откройте настройки заново."}
+                    trusted=net
+                }else trusted=null
+            }
             "stats"->clearStats(c)
             "timer"->{
                 val minutes=o.getInt("minutes").coerceIn(0,1440)

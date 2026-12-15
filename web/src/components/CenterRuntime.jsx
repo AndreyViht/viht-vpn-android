@@ -29,20 +29,20 @@ export function useCenterRuntime({settings,user,token,connectionState,currentSer
      try{
        const r=await studio('network');
        if(stopped||!r.online||!r.wifi&&!r.mobile)return;
-       const name=r.wifi?'wifi-'+r.ssid:'mobile';
+       const name=r.wifi?'wifi-'+r.networkId+'-'+r.trusted:'mobile';
        if(network===name)return;
        const {connectionState:state,handleToggleConnection:toggle}=ref.current;
        if(!['connected','disconnected','error'].includes(state))return;
        network=name;
-       const trusted=r.wifi&&r.ssid&&c.trusted?.includes(r.ssid);
+       const trusted=r.wifi&&r.trusted;
        if(state==='connected'&&trusted&&c.trustedOff)await toggle();
        else if(state!=='connected'&&((r.wifi&&!trusted&&c.publicWifi)||(!r.wifi&&r.mobile&&c.mobile)))await toggle();
      }catch{}finally{busy=false}
    };
    const resume=()=>{void tab();void watch()};
    const off=window.electronAPI?.onAppResumed?.(resume);
-   resume();const timer=setInterval(watch,8000);
-   return()=>{stopped=true;clearInterval(timer);off?.()}
+   window.addEventListener('viht-network-rule',watch);resume();const timer=setInterval(watch,8000);
+   return()=>{window.removeEventListener('viht-network-rule',watch);stopped=true;clearInterval(timer);off?.()}
  },[token,!!user,settings.control?.publicWifi,settings.control?.trustedOff,settings.control?.trusted,settings.control?.mobile]);
  useEffect(()=>{
    if(!token||!user||user.is_guest)return;

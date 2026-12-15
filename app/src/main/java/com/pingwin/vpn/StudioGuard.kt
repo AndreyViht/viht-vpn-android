@@ -5,7 +5,7 @@ import android.graphics.Color
 import android.os.*
 import android.view.*
 import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -15,8 +15,6 @@ class StudioGuard(private val c: MainActivity) {
     private var stopped=0L
     private var asking=false
     private var passed=false
-    private val request=c.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){ }
-    fun requestWifi(){request.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION,android.Manifest.permission.ACCESS_FINE_LOCATION))}
     private val prompt by lazy {
         BiometricPrompt(c,ContextCompat.getMainExecutor(c),object:BiometricPrompt.AuthenticationCallback(){
             override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){
