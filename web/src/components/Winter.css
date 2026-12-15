@@ -101,3 +101,13 @@
 @media(max-width:350px){.winterRates span{display:grid;grid-template-columns:auto auto}.winterRates b{grid-column:1/-1;text-align:center}.frostHome .frostSub>svg{display:none}}
 @media(orientation:landscape) and (max-height:520px){.frost.frostHome{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;padding:calc(var(--viht-status-inset,0px) + 55px) 18px 90px;column-gap:22px}.frostHome .frostScene{display:contents}.frostHome .frostStage{grid-column:1;grid-row:1/4;min-height:154px}.frostHome button.frostOrb{width:125px}.frostHome .frostTop,.frostHome .frostPlace,.frostHome .frostSub{grid-column:2;align-self:center}}
 @media(prefers-reduced-motion:reduce){.winterRates{animation:none}}
+
+.winterPennant{display:flex;flex:0 0 32px;width:32px;height:22px;align-items:center;pointer-events:none}
+.winterPennant>span{position:relative;display:block;width:4px;height:21px;overflow:hidden;animation:winterWave 3.2s ease-in-out infinite;animation-delay:calc(-3.2s + var(--strip)*.22s)}
+.winterPennant>span:first-child{border-radius:3px 0 0 3px}
+.winterPennant>span:last-child{border-radius:0 3px 3px 0}
+.winterPennant>span svg{position:absolute;left:calc(-4px * var(--strip));width:32px;height:21px;max-width:none;border-radius:0!important}
+.winterPennant>span:after{content:'';position:absolute;inset:0;background:#fff;animation:winterSilk 3.2s ease-in-out infinite;animation-delay:inherit}
+@keyframes winterWave{0%,100%{transform:translateY(calc(-.19px * var(--strip)))}50%{transform:translateY(calc(.19px * var(--strip)))}}
+@keyframes winterSilk{0%,100%{opacity:0}50%{opacity:.16}}
+@media(prefers-reduced-motion:reduce){.winterPennant>span,.winterPennant>span:after{animation:none}.winterPennant>span:after{display:none}}

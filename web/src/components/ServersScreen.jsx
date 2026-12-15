@@ -6,6 +6,15 @@ import {getServerCountry} from '../services/servers';
 import {ChevronRight, Zap, Globe2} from 'lucide-react';
 import {WinterSky,WinterBadge} from './Winter';
 
+const WavingFlag = React.memo(function WavingFlag({country}) {
+  return <span aria-hidden="true" className="winterPennant">
+    {Array.from({length:8},(_,i)=>
+      <span key={i} style={{'--strip':i}}>
+        <CountryFlag country={country}/>
+      </span>)}
+  </span>;
+});
+
 function serverName(name) {
   return String(name || '').replace(/[\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF]/g, '').replace(/^(DE|NL|SE|RU|EU)\s+/i, '').replace(/^[-–—•\s]+/, '').trim();
 }
@@ -151,7 +160,7 @@ export default React.memo(function ServersScreen({accessDisabled=false,servers=[
         const extras=[server.isLte&&'LTE',server.isYouTubeNoAds&&'YouTube',selected&&status].filter(Boolean).join(' · ');
         return <motion.button type="button" className="frostRow" key={server.id} aria-pressed={selected} disabled={accessDisabled} onClick={()=>onSelectServer(server)}
           initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.26,delay:Math.min(.035*index,.18)}} whileTap={reduced?undefined:{scale:.975}}>
-          <span className="frostFlag"><CountryFlag country={getServerCountry(server)}/></span>
+          <WavingFlag country={getServerCountry(server)}/>
           <span className="frostName"><b>{serverName(server.name)||server.name}</b>{extras&&<small>{extras}</small>}</span>
           <span className="frostPing" data-speed={!live||!ok?'off':ping<80?'good':ping<160?'fair':'slow'}>
             <b>{!live?(english?'Paused':'Пауза'):!sample?'…':ok?Math.round(ping)+unit:(english?'No reply':'Нет ответа')}</b>
