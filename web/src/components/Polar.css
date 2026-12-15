@@ -1,0 +1,93 @@
+.polar{--accent:#92f2db;--tint:123,235,222;--muted:#a9bed1;--edge:1px solid #d6efff1c;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;width:100%;margin-inline:auto;max-width:570px;padding:4px 15px calc(110px + env(safe-area-inset-bottom,0px));font:500 14px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#f0f7ff;flex:none}
+.polar.plProfile{--accent:#dac6ff;--tint:194,154,255}
+.polar>*,.polar *{box-sizing:border-box}
+.polar button{color:inherit;font:inherit;border:0;background:none;margin:0;padding:0;cursor:pointer;transition:transform .19s,background .22s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.polar button:active:not(:disabled){transform:scale(.97)}
+.polar button:disabled{opacity:.55}
+.plTitle,.plCapacity,.plWho,.plRenew,.plAccount,.plRecord,.plPaymentTitle,.plSafety button,.plRename{display:flex;align-items:center;gap:12px}
+.plTitle,.plPaymentTitle{justify-content:space-between;min-height:44px}
+.plTitle h1{font-size:26px;font-weight:720;letter-spacing:-.95px;line-height:1.15;margin:0}
+.plTitle button,.plPaymentTitle button,.plRename button{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#d9faff0b;border:var(--edge);border-radius:16px;color:var(--accent)}
+.plHub,.plPass{isolation:isolate;position:relative;overflow:hidden;padding:15px 16px 14px;border:1px solid rgba(var(--tint),.24);background:linear-gradient(125deg,#123646,#0a192d 78%);border-radius:28px;box-shadow:inset 0 1px #fff2,0 12px 26px #00102c22}
+.plPass{background:linear-gradient(125deg,#372d5c,#17182f 78%);padding:19px}
+.plLights{z-index:-1;position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.plLights i{position:absolute;width:135%;height:100%;left:0;top:-42%;border-radius:50%;background:radial-gradient(ellipse at 50% 103%,rgba(var(--tint),.26),transparent 60%);border-bottom:1px solid rgba(var(--tint),.17);transform:rotate(-25deg);animation:plFloat 9s ease-in-out infinite alternate}
+.plLights i:nth-child(2){left:14%;top:-21%;animation-delay:-6s;opacity:.65}
+.plLights i:nth-child(3){left:36%;top:-5%;animation-delay:-3s;opacity:.45}
+.plLights b{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;box-shadow:0 0 6px #ccfdff;animation:plSpark 4s ease-in-out infinite}
+.plCrystal{color:var(--accent);opacity:.85;animation:plTurn 30s linear infinite}
+.plDial{width:85px;height:85px;position:relative;display:grid;place-content:center;text-align:center;flex:none}
+.plDial svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:#9cd4fc23;stroke-width:5}
+.plDial circle+circle{stroke:var(--accent);stroke-linecap:round;filter:drop-shadow(0 0 3px #8fffe244)}
+.plDial strong{font-size:21px;letter-spacing:-.65px}
+.plDial small,.plDial>span{font-size:11px;color:#c0d8e9;letter-spacing:0}
+.plCounter{display:inline-grid;position:relative;overflow:hidden;vertical-align:bottom}
+.plCounter>span{grid-area:1/1}
+.plText{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+.plText>strong{font-size:14px;letter-spacing:-.2px;font-weight:670}
+.plText>span,.plText>small{font-size:12px;color:var(--muted)}
+.plText .plLive{display:flex;gap:6px;align-items:center;font-size:clamp(17px,5vw,22px);letter-spacing:-.7px}
+.plLive i,.plIcon i{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:plBeat 2.8s ease-out infinite}
+.plHubActions{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:12px}
+.polar .plHubActions button,.polar .plRenew button,.polar .plWeb,.polar .plRecord button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;margin:0;padding:6px;border-radius:16px;font:650 clamp(11px,3.15vw,14px)/1.2 system-ui;background:#0817298c;border:var(--edge);color:#e6f5ff}
+.polar .plHubActions .invite-primary,.polar .plRenew button{background:linear-gradient(120deg,var(--accent),#ade1ff);color:#0a2335;box-shadow:inset 0 1px #ffffff80}
+.plTabs{display:flex;overflow:auto;scrollbar-width:none;gap:3px;position:relative;isolation:isolate;padding:4px;background:#050f1b8c;border:var(--edge);border-radius:20px}
+.plTabs::-webkit-scrollbar{display:none}
+.plTabs button{flex:1 0 auto;position:relative;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:610;font-size:clamp(11px,3vw,13px);padding:0 9px;min-height:39px;color:#aac0d4;white-space:nowrap}
+.plTabs button>span{position:relative}
+.plTabs button[aria-pressed=true]{color:var(--accent)}
+.plTabs button>i{position:absolute;inset:0;border-radius:15px;background:linear-gradient(130deg,rgba(var(--tint),.19),rgba(var(--tint),.07));border:1px solid rgba(var(--tint),.22);box-shadow:inset 0 1px #fff1}
+.plRoster,.plSafety{border:var(--edge);border-radius:24px;padding:0 14px;background:linear-gradient(128deg,rgba(var(--tint),.075),#748fc009);overflow:hidden}
+.plRoster>*+*,.plSafety button+button{border-top:var(--edge)}
+.plUnit{padding:10px 0}
+.polar .plDeviceBtn{display:flex;align-items:center;width:100%;text-align:left;gap:12px}
+.plDeviceBtn>svg{color:#a7bdd3;margin-right:3px}
+.plIcon{position:relative;display:grid;place-items:center;height:39px;width:39px;border-radius:15px;background:#b1cef412;color:#b1c7df;flex:none}
+.plIcon i{position:absolute;bottom:1px;right:1px;animation:none;background:currentColor}
+.online .plIcon{background:#78efcf18;color:var(--accent)}
+.unknown .plIcon{color:#ceb4ff}
+.paused .plIcon{color:#ffb4a1}
+.plDeviceBtn .plText>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plDeviceBtn .plText>small{font-size:11px}
+.online .plText>small{color:var(--accent)}
+.plUnit .plRate{margin-left:51px}
+.plUnit .device-live-rate,.plUnit .device-live-unavailable{font-size:11px;margin:3px 0 0;color:#a8cddf;flex-wrap:wrap}
+.plRename{gap:5px}
+.plRename input{flex:1;min-width:0;border:1px solid #71d5d98c;border-radius:15px;padding:12px;background:#071528;color:white;font-size:15px}
+.plHint{color:var(--muted);font-size:12px;line-height:1.6;padding:0 6px}
+.plHint summary{display:flex;align-items:center;gap:6px;min-height:38px;cursor:pointer}
+.plHint[open] svg{transform:rotate(180deg)}
+.plOptions button svg{color:#b4edff}
+.plOptions button:last-child svg{color:inherit}
+.plWho{padding-bottom:18px;border-bottom:1px dashed #d1dbff36}
+.plMonogram{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:20px;background:linear-gradient(135deg,#d2b6ff,#8cbdf8);font-size:20px;font-weight:800;color:#242342;box-shadow:inset 0 1px white,0 0 26px #bc8eff38}
+.plWho .plText small{letter-spacing:2px;font-size:10px;color:#ded4ff;font-weight:750}
+.plWho .plText strong{font-size:19px;line-height:1.14;letter-spacing:-.5px}
+.plPass .plText span{color:#d1cee9}
+.plRenew{padding-top:16px}
+.plRenew .plText strong{font-size:19px;letter-spacing:-.6px}
+.polar .plRenew button{padding-inline:13px}
+.plAccount,.plRecord{min-height:63px;padding:12px 0}
+.plPaymentTitle{font-weight:650;padding:7px 0}
+.plRecord>svg,.plSafety svg:first-child{color:var(--accent)}
+.plRecord b{font-size:14px;white-space:nowrap}
+.polar .plRecord button{background:#d6baff18;padding-inline:10px}
+.polar .plWeb{width:100%;margin:5px 0 13px;background:rgba(var(--tint),.1);color:var(--accent)}
+.polar .plSafety button{width:100%;font-size:14px;min-height:53px;font-weight:560}
+.plSafety svg:last-child{margin-left:auto;color:#95a6be}
+.polar .plSafety button+button{border-top:var(--edge);color:#ffb2bd}
+.plSafety button+button svg:first-child{color:inherit}
+.plEmpty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:105px;color:#cfe3fc;font-size:13px}
+@keyframes plFloat{to{transform:translate(-5%,6%) rotate(-18deg)}}
+@keyframes plTurn{to{transform:rotate(360deg)}}
+@keyframes plSpark{0%,100%{opacity:.14}50%{opacity:.95;transform:translateY(-5px)}}
+@keyframes plBeat{0%{box-shadow:0 0 0 0 #83ffda66}75%,100%{box-shadow:0 0 0 7px #83ffda00}}
+@media(max-width:350px){.polar{padding-inline:10px}.plPass,.plHub{padding:12px}.plCrystal{display:none}.plTabs button{padding-inline:6px}.plRenew .plText strong{font-size:16px}.plDeviceBtn .plText>span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.polar *{animation:none!important;transition:none!important}}
+.plDial svg{width:100%;height:100%}
+.plDevices .plHubActions .invite-primary--compact{width:100%;max-width:none;letter-spacing:-.15px}
+.plDetails{background:linear-gradient(112deg,#18374b,#142239);border-radius:18px;margin-bottom:10px;padding:12px}
+.plDetails code{margin-left:auto;color:#afeede}
+.plOptions button{transition:transform .18s}
+.plOptions button:active{transform:scale(.97)}
+.plRate .device-live-rate{display:flex;flex-wrap:wrap}

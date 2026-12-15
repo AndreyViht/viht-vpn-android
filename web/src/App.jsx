@@ -1151,7 +1151,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <ProfileScreen
+                    {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <ProfileScreen notify={showToast}
                       user={user}
                       hwid={hwid}
                       token={token}

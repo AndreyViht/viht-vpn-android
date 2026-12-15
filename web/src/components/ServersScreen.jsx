@@ -114,7 +114,6 @@ export default React.memo(function ServersScreen({accessDisabled=false,servers=[
       if (!mounted.current) return;
       if (Array.isArray(result)) {
         setSyncTime(Date.now());
-        setSyncResult(english ? 'Server list updated' : 'Список серверов обновлён');
       } else setSyncResult(english ? 'Sync failed. Try again.' : 'Не удалось обновить список. Повторите синхронизацию.');
     } catch {
       if (mounted.current) setSyncResult(english ? 'Sync failed. Try again.' : 'Не удалось обновить список. Повторите синхронизацию.');

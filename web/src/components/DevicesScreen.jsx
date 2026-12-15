@@ -1,4 +1,6 @@
-import {WinterSky} from './Winter';
+import {Lights,Counter,Tabs,PolarTitle} from './Polar';
+import {useReducedMotion} from 'framer-motion';
+
 import {Snowflake,Pause,Play,Pencil,Unlink,ChevronDown} from 'lucide-react';
 import './DevicesCompact.css';
 import './DevicesLight.css';
@@ -151,7 +153,7 @@ function DevicesScreen({ notify, token, hwid, limits: propLimits, lang = 'ru', o
   },[token,loadDevices]);
   // Rename handler
   const handleStartRename = (device) => {
-    setEditingId(device.physical_device_id || device.id || device.device_id);
+    setEditingId(device.physical_device_id || device.id || device.device_id || device.hwid);
     setEditingName(device.custom_name || device.device_model || device.name || '');
   };
 
@@ -297,37 +299,64 @@ function DevicesScreen({ notify, token, hwid, limits: propLimits, lang = 'ru', o
     return false;
   };
 
-  const getAppChipClass = (appName) => {
-    const a = String(appName || '').toLowerCase();
-    if (a.includes('viht')) return 'fluent-chip--viht';
-    if (a.includes('happ')) return 'fluent-chip--happ';
-    if (a.includes('incy')) return 'fluent-chip--incy';
-    if (a.includes('v2ray')) return 'fluent-chip--v2ray';
-    return 'fluent-chip--app';
-  };
-
-  const getAppChipLabel = deviceAppLabel;
-  const usage = slotUsage(devices, limits);
-
-  const openAddSlot = () => window.dispatchEvent(new CustomEvent('viht-open-tariffs', { detail: { product: 'slots' } }));
-
-  return (
-    <div className="fluent-page fluent-devices-page devices-compact devices-light snowDevices">
-      <section className="snowCapacity" aria-label="Устройства и слоты">
-        <WinterSky compact/>
-        <div className="snowDeviceTitle"><Snowflake size={20}/><h1>{lang==='en'?'Devices':'Устройства'}</h1>
-          <span>{lang==='en'?'Slots':'Слоты'} <b>{usage.used} / {usage.total ?? '—'}</b></span>
+  const en=lang==='en', quiet=useReducedMotion();
+  const usage=slotUsage(devices,limits);
+  const online=devices.filter(item=>deviceState(item)==='online').length;
+  const items=[['all',en?'All':'Все',devices.length],['online',en?'Online':'В сети',online],['offline',en?'Offline':'Не в сети'],['unknown',en?'No signal':'Нет связи']];
+  const idOf=d=>d.physical_device_id||d.id||d.device_id||d.hwid;
+  const nameOf=d=>fixMojibake(d.custom_name||d.device_model||d.name||t('device_fallback_name',lang));
+  const openAddSlot=()=>window.dispatchEvent(new CustomEvent('viht-open-tariffs',{detail:{product:'slots'}}));
+  return <div className="polar plDevices">
+    <PolarTitle busy={refreshing||loading} refresh={()=>loadDevices(false)}>{en?'Devices':'Устройства'}</PolarTitle>
+    <section className="plHub">
+      <Lights/>
+      <div className="plCapacity">
+        <div className="plDial">
+          <svg viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="39"/>
+            <motion.circle cx="45" cy="45" r="39" initial={{pathLength:quiet?usage.percent/100:0}} animate={{pathLength:usage.percent/100}} transition={{duration:quiet?0:.75,ease:'easeOut'}}/>
+          </svg>
+          <strong><Counter value={usage.used}/><small> / {usage.total??'—'}</small></strong>
+          <span>{en?'Slots':'Слоты'}</span>
         </div>
-        <div className="snowMeter" aria-hidden="true">
-          {Array.from({length:Math.min(32,Math.max(1,Number(usage.total)||1))},(_,i)=>
-            <i key={i} style={{animationDelay:i*22+'ms'}} className={usage.total && i<Math.floor(usage.used*Math.min(32,usage.total)/usage.total)?'lit':''}/>)}
+        <div className="plText">
+          <strong className="plLive"><i/><Counter value={online}/>{en?'online':'в сети'}</strong>
+          <span>{usage.total==null?(en?'Limit unavailable':'Лимит неизвестен'):usage.used>usage.total?'Сверх лимита · '+(usage.used-usage.total):(en?'Free slots · ':'Свободно слотов · ')+(usage.total-usage.used)}</span>
         </div>
-        <div className="device-inline-summary">
-          <OwnerInvite compact onAdded={()=>loadDevices(true)}/>
-          <button type="button" className="device-inline-buy" onClick={openAddSlot}><PlusCircle size={16}/>{lang==='en'?'Buy slot':'Купить слот'}</button>
-        </div>
-      </section>
-
+        <Snowflake size={27} className="plCrystal"/>
+      </div>
+      <div className="plHubActions"><OwnerInvite compact onAdded={()=>loadDevices(true)}/>
+        <button type="button" onClick={openAddSlot}><PlusCircle size={16}/>{en?'Buy slot':'Купить слот'}</button>
+      </div>
+    </section>
+    <Tabs id="devices" items={items} active={filter} choose={setFilter}/>
+    <div className="plRoster">
+      {loading?<div className="plEmpty"><Loader2 className="spinning"/>{t('devices_loading',lang)}</div>:
+       !filteredDevices.length?<div className="plEmpty"><Smartphone/>{filter==='all'?t('devices_empty_title',lang):<button onClick={()=>setFilter('all')}>{en?'Show all':'Показать все устройства'}</button>}</div>:
+       filteredDevices.map((d,index)=>{
+         const id=idOf(d), current=isCurrentDevice(d), state=deviceState(d), busy=busyDevices.has(id), editing=editingId===id;
+         return <motion.article key={id} className={'plUnit '+(d.disabled?'paused':state)} initial={quiet?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.23,delay:Math.min(index,5)*.035}}>
+           {editing?<form className="plRename" onSubmit={e=>{e.preventDefault();performDeviceAction(d,()=>handleSaveRename(d))}}>
+             <input autoFocus aria-label="Название устройства" maxLength={32} placeholder={t('device_placeholder_name',lang)} value={editingName} onChange={e=>setEditingName(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setEditingId(null)}}/>
+             <button aria-label="Сохранить" disabled={renameLoading||busy}><Check size={18}/></button>
+             <button type="button" aria-label="Отмена" onClick={()=>setEditingId(null)}><X size={18}/></button>
+           </form>:<>
+             <button className="plDeviceBtn" disabled={busy} type="button" onClick={()=>setActions(d)} aria-label={'Действия · '+nameOf(d)}>
+               <span className="plIcon">{getDeviceIcon(d.platform,d.device_model||'')}<i/></span>
+               <span className="plText">
+                 <strong>{nameOf(d)}</strong>
+                 <span>{current&&(en?'This device · ':'Это устройство · ')}{deviceAppLabel(d)}</span>
+                 <small>{d.disabled?(en?'Paused':'Доступ приостановлен'):devicePresenceText(d,lang,observedAt)}</small>
+               </span>
+               {busy?<Loader2 size={18} className="spinning"/>:<Ellipsis size={21}/>}
+             </button>
+             {state==='online'&&<div className="plRate"><DeviceRate device={d} current={current} observedAt={observedAt}/></div>}
+           </>}
+         </motion.article>
+       })}
+    </div>
+    <details className="plHint"><summary>Статусы и скорость <ChevronDown size={16}/></summary>
+      «В сети» означает активное VPN-соединение. Если приложение не передаёт статус, показываем последнюю известную активность. Скорость поступает с каждого устройства.
+    </details>
       {unidentified.length > 0 && <div className="fluent-card" style={{padding:12,fontSize:12,color:'var(--text-secondary)'}}>Старые клиенты без идентификатора: {unidentified.length}. Слоты не занимают; определить физическое устройство для них нельзя.</div>}
       {bindingDevice && <div style={{position:'fixed',inset:0,zIndex:2000,display:'flex',alignItems:'center',justifyContent:'center',padding:16,background:'rgba(0,0,0,.6)'}} onClick={()=>!bindingBusy&&setBindingDevice(null)}><div className="fluent-card" role="dialog" aria-modal="true" aria-label="Привязка к устройству" style={{padding:18,display:'grid',gap:14,width:'100%',maxWidth:480}} onClick={event=>event.stopPropagation()}>
         <strong>Это то же физическое устройство</strong>
@@ -339,194 +368,9 @@ function DevicesScreen({ notify, token, hwid, limits: propLimits, lang = 'ru', o
         <div style={{display:'flex',gap:10}}><button className="btn btn--primary" disabled={!bindingTarget||bindingBusy} onClick={linkToPhone}>{bindingBusy?'Привязка…':'Подтвердить'}</button><button className="btn btn--secondary" disabled={bindingBusy} onClick={()=>setBindingDevice(null)}>Отмена</button></div>
       </div></div>}
 
-      <details className="snowHelp"><summary>Как читать статусы <ChevronDown size={14}/></summary><p>«В сети» — VPN подключён. «Не на связи» — приложение давно не передавало статус. Последняя активность указана под названием.</p></details>
-      {/* Filter Tabs with Sliding Active Indicator */}
-      <div className="fluent-devices-toolbar">
-        <div className="fluent-filter-pills">
-          {[
-            { id: 'all', label: `${lang==='en'?'All':'Все'} ${devices.length}` },
-            { id: 'online', label: `${lang==='en'?'Online':'В сети'} ${devices.filter(d => deviceState(d) === 'online').length}` },
-            { id: 'offline', label: `${lang==='en'?'Offline':'Не в сети'} ${devices.filter(d => deviceState(d) === 'offline').length}` },
-            { id: 'unknown', label: `${lang === 'en' ? 'Not reporting' : 'Не на связи'} ${devices.filter(d => deviceState(d) === 'unknown').length}` },
-          ].map((pill) => {
-            const isActive = filter === pill.id;
-            return (
-              <motion.button data-motion-press="true"
-                key={pill.id}
-                type="button"
-                className={`fluent-pill ${isActive ? 'active' : ''}`}
-                onClick={() => setFilter(pill.id)}
-                aria-pressed={isActive}
-                whileTap={{ scale: 0.94 }}
-                transition={springs.tactile}
-              >
-                {isActive && (
-                  <motion.div
-                    className="fluent-pill-active-bg"
-                    
-                    transition={springs.pill}
-                  />
-                )}
-                <span className="fluent-pill-label">{pill.label}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Device List with Smooth Exit & Entry */}
-      <div className="fluent-devices-list">
-        {loading ? (
-          <div className="fluent-loading-box">
-            <Loader2 size={32} className="spinning fluent-spinner-glow" />
-            <span>{t('devices_loading', lang)}</span>
-          </div>
-        ) : filteredDevices.length === 0 ? (
-          <div className="fluent-empty-box">
-            <Smartphone size={36} className="fluent-empty-icon" />
-            <h3>{filter==='all'?t('devices_empty_title',lang):lang==='en'?'No matches':'Нет совпадений'}</h3>
-            {filter==='all'?<p>{t('devices_empty_desc',lang)}</p>:<button className='btn' onClick={()=>setFilter('all')}>Показать все</button>}
-          </div>
-        ) : (
-          <>
-            {filteredDevices.map((device,index) => {
-              const isEditing = editingId === (device.physical_device_id || device.id || device.device_id);
-              const isCurrent = isCurrentDevice(device);
-              const busy = busyDevices.has(device.physical_device_id || device.id || device.device_id || device.hwid);
-              const isOnline = deviceState(device) === 'online';
-              const rawName = device.custom_name || device.device_model || device.name || t('device_fallback_name', lang);
-              const displayName = fixMojibake(rawName);
-
-
-              return (
-                <motion.div
-                  key={device.physical_device_id || device.id || device.device_id || device.hwid}
-                  
-                  className={`fluent-device-row ${device.disabled ? 'fluent-device-row--disabled' : ''}`}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }} exit={{opacity:0}}
-
-                  transition={{duration:.22,delay:Math.min(index,6)*.035}}
-                >
-                  <div className={'snowAvatar '+(device.disabled?'disabled':deviceState(device))} aria-hidden="true">
-                    {getDeviceIcon(device.platform,device.device_model)}
-                    <i/>
-                  </div>
-                  <div className="fluent-device-info">
-                    <div className="fluent-device-name-row">
-                      <AnimatePresence mode="wait">
-                        {isEditing ? (
-                          <motion.div
-                            key="editing-input"
-                            className="fluent-inline-edit"
-                            initial={{ opacity: 0, scale: 0.96 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.96 }}
-                            transition={springs.tactile}
-                          >
-                            <input
-                              type="text"
-                              className="fluent-inline-input"
-                              value={editingName}
-                              onChange={(e) => setEditingName(e.target.value)}
-                              placeholder={t('device_placeholder_name', lang)}
-                              autoFocus
-                              maxLength={32}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleSaveRename(device);
-                                if (e.key === 'Escape') setEditingId(null);
-                              }}
-                            />
-                            <motion.button data-motion-press="true"
-                              type="button"
-                              className="fluent-btn-icon fluent-btn-icon--save"
-                              onClick={() => performDeviceAction(device, () => handleSaveRename(device))}
-                              disabled={renameLoading || busy}
-                              whileTap={{ scale: 0.9 }}
-                              transition={springs.tactile}
-                            >
-                              <Check size={14} />
-                            </motion.button>
-                            <motion.button data-motion-press="true"
-                              type="button"
-                              className="fluent-btn-icon fluent-btn-icon--cancel"
-                              onClick={() => setEditingId(null)}
-                              whileTap={{ scale: 0.9 }}
-                              transition={springs.tactile}
-                            >
-                              <X size={14} />
-                            </motion.button>
-                          </motion.div>
-                        ) : (
-                          <motion.div
-                            key="static-name"
-                            className="fluent-device-name-wrap"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                          >
-                            <strong className="fluent-device-name">{displayName}</strong>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-
-
-
-                      {device.disabled && (
-                        <span className="fluent-chip fluent-chip--mute">⏸️ Отключено</span>
-                      )}
-
-                      <span className={`fluent-chip ${getAppChipClass(device.app_name)}`}>
-                        {getAppChipLabel(device)}
-                      </span>
-
-
-                    </div>
-
-                    <div className="fluent-device-meta">
-                      {isCurrent&&<span className="compact-current-device">Это устройство</span>}
-                      <span className="fluent-device-model">
-                        {device.custom_name && device.device_model ? `${device.device_model}` : (device.device_model || device.raw_model || 'Устройство')}
-                      </span>
-                      <span className="fluent-meta-bullet">•</span>
-                      <span className="fluent-device-status">
-                        {device.disabled ? (
-                          <span className="status-text status-text--disabled">{t('device_status_disabled', lang)}</span>
-                        ) : isOnline ? (
-                          <span className="status-text status-text--online">
-                            <span className="ping-status-dot green" /> {t('device_status_online', lang)}
-                          </span>
-                        ) : (
-                          <span className="status-text status-text--offline">
-                            <span className="ping-status-dot gray" /> {devicePresenceText(device, lang, observedAt)}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="device-light-identity">
-                      <span>{getAppChipLabel(device)}</span>
-                      
-                    </div>
-                    {isOnline&&!device.disabled&&<DeviceRate device={device} current={isCurrent} observedAt={observedAt}/>}
-                  </div>
-
-                  <div className="fluent-device-actions">
-                    <button type="button" className="viht-device-more" disabled={busy}
-                      aria-label={'Действия · ' + (device.custom_name || device.device_model || 'Устройство')}
-                      onClick={()=>setActions(device)}>
-                      <Ellipsis size={20}/>
-                    </button>
-                  </div>
-
-                </motion.div>
-              );
-            })}
-          </>
-        )}
-      </div>
       {actions && <AndroidActionSheet title={actions.custom_name || actions.device_model || 'Действия с устройством'} onClose={()=>setActions(null)}>
-        <div className="snowDetails"><strong>{getAppChipLabel(actions)}</strong><span>{actions.device_model}</span><code>{maskHwid(actions.hwid || actions.hwid_short)}</code></div>
-        <div className="viht-sheet-list snowActions">
+        <div className="snowDetails plDetails"><strong>{deviceAppLabel(actions)}</strong><span>{actions.device_model}</span><code>{maskHwid(actions.hwid || actions.hwid_short)}</code></div>
+        <div className="viht-sheet-list snowActions plOptions">
           <button type="button" onClick={()=>{handleStartRename(actions);setActions(null);}}><Pencil size={17}/> Переименовать</button>
           <button type="button" onClick={()=>{
             const device = actions;
@@ -542,13 +386,6 @@ function DevicesScreen({ notify, token, hwid, limits: propLimits, lang = 'ru', o
         <div className="viht-sheet-actions"><button type="button" onClick={()=>setActions(null)}>Закрыть</button></div>
       </AndroidActionSheet>}
       {confirmationSheet}
-      <p className="device-light-cadence">Скорость других устройств обновляется по данным их клиентов.</p>
-      <button type="button" className="device-light-refresh" onClick={()=>loadDevices(false)} disabled={refreshing} aria-busy={refreshing}>
-        <RefreshCw size={13} className={refreshing?'spinning':''}/>{refreshing?'Обновляем устройства…':'Обновить устройства'}
-      </button>
-    </div>
-  );
+  </div>;
 }
-
 export default React.memo(DevicesScreen);
-

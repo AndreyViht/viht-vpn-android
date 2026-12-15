@@ -1,3 +1,6 @@
+import {Lights,Tabs,PolarTitle} from './Polar';
+import {useReducedMotion} from 'framer-motion';
+import {KeyRound,ChevronRight,ReceiptText,Snowflake} from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -24,7 +27,7 @@ import { fetchPayments, fetchAppPaymentStatus, resetSubscriptionKeys } from '../
 import { fixMojibake, t } from '../utils/i18n';
 import { springs, buttonPress, cardPress } from '../utils/motion';
 
-function ProfileScreen({
+function ProfileScreen({ notify,
   user,
   hwid,
   token,
@@ -51,13 +54,7 @@ function ProfileScreen({
 
   // Key reset state
   const [resettingKeys, setResettingKeys] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  const showToast = (message, isError = false) => {
-    setToast({ message, isError });
-    setTimeout(() => setToast(null), 3500);
-  };
-
+  const showToast=(message,isError=false)=>notify(message,isError?'error':'success');
   const paymentEpoch=useRef(0),paymentToken=useRef(token);paymentToken.current=token;
   const loadPayments = useCallback(async () => {
     if (!token) return;
@@ -150,6 +147,8 @@ function ProfileScreen({
     if (!u) return '—';
     if (u.subscription_expires_at) {
       const diff = new Date(u.subscription_expires_at).getTime() - Date.now();
+      if(Number.isFinite(diff)&&diff<=0)return 'Истекла';
+      if(diff>0&&diff<3600000)return '< 1 ч.';
       if (diff > 0) {
         const totalHours = Math.floor(diff / (1000 * 60 * 60));
         const d = Math.floor(totalHours / 24);
@@ -170,23 +169,63 @@ function ProfileScreen({
 
   const displayName=fixMojibake(user?.name||user?.first_name||user?.username||user?.email||'Мой профиль');
   const accounts=user?.authorizations?.length?user.authorizations:[{provider:currentProvider,identifier:user?.yandex_email||user?.email||user?.telegram_username||user?.phone||'Аккаунт Viht'}];
-  return <div className="fluent-page fluent-profile-page viht-profile-compact">
-    {toast&&<div role="status" className="viht-profile-notice">{toast.message}</div>}
-    <section className="fluent-card viht-profile-identity"><div className="viht-profile-avatar"><User size={25}/></div><div><small>ЛИЧНЫЙ КАБИНЕТ</small><h2>{displayName}</h2><span>{user?.email||user?.yandex_email||'Viht VPN'}</span></div></section>
-    <section className="fluent-card viht-profile-sub"><div><small>ОСТАЛОСЬ ПОДПИСКИ</small><strong>{formatSubTime(user)}</strong></div><button className="btn btn--primary" onClick={()=>window.dispatchEvent(new Event('viht-open-tariffs'))}><CreditCard size={16}/>Продлить</button></section>
-    <div className="viht-profile-segments"><button aria-pressed={activeTab==='accounts'} onClick={()=>setActiveTab('accounts')}>Аккаунты</button><button aria-pressed={activeTab==='payments'} onClick={()=>setActiveTab('payments')}>Платежи</button></div>
-    {activeTab==='accounts'?<section className="fluent-card viht-profile-accounts">{accounts.map((account,index)=><div className="viht-profile-account" key={account.provider+':'+index}><SocialIcon type={account.provider==='telegram'?'tg':account.provider} size={26}/><div><strong>{account.title||(account.provider==='yandex'?'Яндекс ID':account.provider==='vk'?'VK ID':'Telegram')}</strong><span>{account.identifier||account.email||account.username||'Подключён'}</span></div></div>)}<button className="viht-profile-cabinet" onClick={openCabinet}>Управление аккаунтом на сайте <ExternalLink size={14}/></button></section>:<section className="fluent-card viht-profile-payments">
-      {localPayments.map(payment => <div className="viht-payment-record" key={payment.label}>
-        <span>{payment.product==='slots'?'Покупка слотов':'Продление подписки'}
-          <small>{payment.status==='expired'?'Срок истёк':payment.status==='canceled'?'Отменён или срок истёк':payment.status==='processing'?'Подтверждён, ожидаем зачисление':'Ожидаем подтверждение'}</small>
-        </span>
-        {['expired','canceled','processing'].includes(payment.status) ? <strong>{payment.price || '—'} ₽</strong>
-          : <button className="btn btn--secondary btn--sm" disabled={resumingPayment!==null} type="button" onClick={()=>resumePayment(payment)}>{resumingPayment===payment.label?'Проверяем…':'Продолжить оплату'}</button>}
-      </div>)}
-      {paymentsLoading?<p>Загружаем платежи…</p>:payments.length?payments.map((payment,index)=><div key={payment.id||index}><span>{formatSource(payment.source||payment.provider)}<small>Оплачено · {new Date(payment.created_at||payment.paid_at).toLocaleDateString('ru-RU')}</small></span><strong>{payment.amount_rub??payment.amount??payment.price??0} ₽</strong></div>):(!localPayments.length && <p>Платежей пока нет</p>)}</section>}
-    <section className="fluent-card viht-profile-action"><div><RotateCcw size={20}/><div><strong>Сбросить ключи</strong><p>Текущие ссылки перестанут работать. На устройствах потребуется обновить подключение.</p></div></div><button type="button" className="btn btn--secondary" disabled={resettingKeys} onClick={handleResetKeys}>{resettingKeys?'Сбрасываем…':'Сбросить ключи'}</button></section>
+  const quiet=useReducedMotion(), en=lang==='en';
+  const date=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString(en?'en-GB':'ru-RU',{day:'numeric',month:'short',year:'numeric'}):'';
+  const rub=value=>value!=null&&Number.isFinite(Number(value))?Number(value).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽':'—';
+  const expires=date(user?.subscription_expires_at);
+  const initials=displayName.trim().split(/\s+/).slice(0,2).map(str=>Array.from(str)[0]).join('').toUpperCase();
+  const signOut=async()=>{if(await confirm('Выйти из аккаунта?', 'Подписка и остальные устройства сохранятся.', 'Выйти'))onLogout?.()};
+  return <div className="polar plProfile">
+    <PolarTitle>{en?'Profile':'Профиль'}</PolarTitle>
+    <section className="plPass">
+      <Lights/>
+      <div className="plWho">
+        <span className="plMonogram">{initials||<User/>}</span>
+        <div className="plText"><small>VIHT ID</small><strong>{displayName}</strong>
+          <span>{user?.email||user?.yandex_email||user?.telegram_username||user?.phone}</span>
+        </div>
+        <Snowflake size={20} className="plCrystal"/>
+      </div>
+      <div className="plRenew">
+        <div className="plText"><strong>{formatSubTime(user)}</strong><span>{expires?'До '+expires:'Подписка Viht'}</span></div>
+        <button type="button" onClick={()=>window.dispatchEvent(new Event('viht-open-tariffs'))}><CreditCard size={16}/>Продлить</button>
+      </div>
+    </section>
+    <Tabs id="profile" active={activeTab} choose={setActiveTab} items={pTabs(en,accounts.length)}/>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.section key={activeTab} className="plRoster" initial={{opacity:0,x:quiet?0:activeTab==='payments'?14:-14}} animate={{opacity:1,x:0}} exit={{opacity:0}} transition={{duration:quiet?0:.18}}>
+        {activeTab==='accounts'?<>
+          {accounts.map((a,i)=>{
+            const provider=a.provider==='telegram'?'tg':a.provider;
+            return <div className="plAccount" key={provider+':'+i}>
+              <SocialIcon type={provider} size={29}/>
+              <div className="plText"><strong>{a.title||({yandex:'Яндекс ID',vk:'VK ID',tg:'Telegram'})[provider]||'Viht ID'}</strong>
+                <span>{a.identifier||a.email||a.username||'Подключён'}</span>
+              </div>
+            </div>
+          })}
+          <button type="button" className="plWeb" onClick={openCabinet}>Управлять в кабинете <ExternalLink size={15}/></button>
+        </>:<>
+          <div className="plPaymentTitle">История операций<button type="button" aria-label="Обновить историю" onClick={loadPayments} disabled={paymentsLoading}><RefreshCw size={17} className={paymentsLoading?'spinning':''}/></button></div>
+          {localPayments.map(payment=><div className="plRecord" key={payment.label}>
+            <Clock size={17}/><div className="plText"><strong>{payment.product==='slots'?'Покупка слотов':'Продление подписки'}</strong>
+            <span>{({expired:'Срок истёк',canceled:'Отменён или истёк',processing:'Ожидаем зачисление'})[payment.status]||'Ожидаем подтверждение'}</span></div>
+            {['expired','canceled','processing'].includes(payment.status)?<b>{rub(payment.price)}</b>:<button type="button" disabled={resumingPayment!==null} onClick={()=>resumePayment(payment)}>{resumingPayment===payment.label?'Проверяем…':'Продолжить'}</button>}
+          </div>)}
+          {payments.map((payment,i)=><div className="plRecord" key={payment.id||i}>
+            <ReceiptText size={17}/><div className="plText"><strong>{formatSource(payment.source||payment.provider)}</strong><span>{date(payment.created_at||payment.paid_at)}</span></div>
+            <b>{rub(payment.amount_rub??payment.amount??payment.price)}</b>
+          </div>)}
+          {!payments.length&&!localPayments.length&&<div className="plEmpty">{paymentsLoading?<Loader2 className="spinning"/>:paymentsLoaded?'Платежей пока нет':'Не удалось получить историю'}</div>}
+        </>}
+      </motion.section>
+    </AnimatePresence>
+    <section className="plSafety">
+      <button type="button" onClick={handleResetKeys} disabled={resettingKeys}><KeyRound size={18}/>{resettingKeys?'Сбрасываем…':'Сбросить ключи'}<ChevronRight size={16}/></button>
+      <button type="button" onClick={signOut}><LogOut size={18}/>Выйти из аккаунта<ChevronRight size={16}/></button>
+    </section>
     {confirmationSheet}
-    <section className="fluent-card viht-profile-action viht-profile-logout"><div><LogOut size={20}/><div><strong>Выйти из аккаунта</strong><p>Завершить вход на этом устройстве. Подписка и остальные устройства сохранятся.</p></div></div><button type="button" className="btn btn--secondary" onClick={async()=>{if(await confirm('Выйти из аккаунта?', 'Подписка и остальные устройства сохранятся.', 'Выйти'))onLogout?.()}}>Выйти из аккаунта</button></section>
   </div>;
 }
+function pTabs(en,count){return [['accounts',en?'Accounts':'Аккаунты',count],['payments',en?'Payments':'Платежи']]}
 export default React.memo(ProfileScreen);
