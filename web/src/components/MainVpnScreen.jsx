@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {motion, AnimatePresence, useReducedMotion} from 'framer-motion';
 import {Power, ShieldCheck, ArrowDown, ArrowUp, ArrowUpRight, Loader2, CreditCard, AlertTriangle, RotateCw} from 'lucide-react';
-import {SessionTimer, TransferValue, PhoneTrafficDetails} from './LiveVpnValues';
+import {SessionTimer, TransferValue} from './LiveVpnValues';
 import {ChevronRight, CalendarDays, Snowflake} from 'lucide-react';
 import CountryFlag from './CountryFlag';
 import {getServerCountry} from '../services/servers';
@@ -32,8 +32,8 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
   const state = connected?'online':pending?'pending':connectionState==='error'?'failed':'idle';
   const location = currentServer?.name?.replace(/^[🇦-🇿]{2}\s*/u,'') || (english?'Choose server':'Выбрать сервер');
   return <section className={'frost frostHome '+state}>
+    <WinterSky/>
     <div className="frostScene">
-      <WinterSky/>
       <div className="frostTop"><Snowflake size={17}/>Viht VPN<span className="frostDot"/><span>{connected?(english?'Protected':'Защищено'):pending?label:(english?'VPN off':'VPN выключен')}</span></div>
       <div className="frostStage">
         <motion.button type="button" className="frostOrb" aria-label={connected?(english?'Disconnect VPN':'Отключить VPN'):label}
@@ -48,6 +48,10 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
           {connected&&<span className="frostTimer"><SessionTimer connectedAt={connectedAt}/></span>}
           {connected&&<small>{english?'Tap to disconnect':'Нажмите для отключения'}</small>}
         </motion.button>
+        {connected && <div className="winterRates">
+          <span><ArrowDown size={15}/>{english?'Down':'Приём'} <b><TransferValue field="speedDown"/></b></span>
+          <span><ArrowUp size={15}/>{english?'Up':'Отдача'} <b><TransferValue field="speedUp"/></b></span>
+        </div>}
       </div>
       <button type="button" className="frostPlace" onClick={onOpenServerSelector} disabled={accessDisabled}>
         <span className="frostFlag">{currentServer?<CountryFlag country={getServerCountry(currentServer)}/>:<Snowflake/>}</span>
@@ -57,11 +61,6 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
     {accessDisabled&&<p className="frostNotice" role="alert">{english?'Access revoked by owner':'Доступ отключён владельцем'}</p>}
     {state==='failed'&&<div className="frostNotice" role="alert">{connectionError||(english?'Connection failed':'Не удалось подключиться')}
       {window.electronAPI?.checkVpnConnection&&<button type="button" onClick={()=>window.dispatchEvent(new Event('viht-vpn-diagnostics'))}>{english?'Diagnostics':'Диагностика'}</button>}</div>}
-    {connected&&<div className="frostTraffic">
-      <div><ArrowDown size={16}/><span><small>{english?'VPN download':'Приём VPN'}</small><TransferValue field="speedDown"/></span></div>
-      <div><ArrowUp size={16}/><span><small>{english?'VPN upload':'Отдача VPN'}</small><TransferValue field="speedUp"/></span></div>
-      <PhoneTrafficDetails/>
-    </div>}
     <div className="frostSub"><CalendarDays size={20}/><span><small>{user?.is_guest?(english?'Owner subscription':'Подписка владельца'):(english?'Subscription':'Подписка')}</small><b>{validity}</b></span>
       {!user?.is_guest&&<button type="button" disabled={!user} onClick={onRenew}>{english?'Renew':'Продлить'}<ArrowUpRight size={16}/></button>}
     </div>

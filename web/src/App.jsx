@@ -1075,7 +1075,7 @@ export default function App() {
                 {activeTab === 'home' && (
                   <motion.div
                     key="page-home"
-                    className="fluent-page-motion-wrap"
+                    className="fluent-page-motion-wrap winterHomePage"
                     ref={pageMotionRef}
                     onScroll={updateHeader}
                     
