@@ -1,0 +1,75 @@
+.liquid-window.is-android .titlebar.snowHeader{display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;box-sizing:border-box;overflow:visible;box-shadow:none;border:0;color:#f1f8ff;pointer-events:auto}
+.snowHeader button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.snowWord,.snowAccount,.snowBell,.snowState,.snowUpdateChip,.snowNotice{display:flex;align-items:center;justify-content:center;gap:6px}
+.snowWord{font-size:19px;font-weight:780;letter-spacing:-.7px}
+.snowWord svg{color:#a7eaff;animation:snowOrbit 24s linear infinite;filter:drop-shadow(0 0 6px #85dfff66)}
+.snowWord.active svg{color:#99ffda}
+.snowCenter{flex:1;min-width:0;display:grid;place-items:center}
+.snowState,.snowHeader .snowUpdateChip{grid-area:1/1;white-space:nowrap;max-width:100%;font-size:11px;font-weight:650;color:#b9ccdf;animation:snowPop .35s ease-out}
+.snowState i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.snowState.connected{color:#95fbd5}
+.snowState.connected i{animation:snowSignal 2s infinite}
+.snowState.error{color:#ffabb9}
+.snowState svg{animation:snowOrbit 1s linear infinite}
+.snowAccount{font-size:11px;color:#d4e4f2;white-space:nowrap}
+.snowHeader .snowBell{position:relative;width:40px;height:40px;flex:none;background:none;border:0;padding:0}
+.snowBell b{position:absolute;top:1px;right:0;background:#9ceadf;color:#102031;padding:2px 4px;border-radius:12px;font-size:10px}
+.snowHeader .snowNotice{position:absolute;inset:3px 10px auto;min-height:42px;padding:10px 14px;gap:10px;background:linear-gradient(112deg,#183d4e,#13233b);border:1px solid #99d9ff4a;border-radius:22px;box-shadow:0 8px 26px #00132c55;font-size:13px;font-weight:600;line-height:1.35;animation:snowPop .32s ease-out;z-index:140}
+.snowNotice span{flex:1;text-align:left;overflow-wrap:anywhere;max-height:35vh;overflow:auto}
+.snowNotice svg:first-child{color:#88f5cf}
+.snowHeader .snowNotice.error{background:linear-gradient(120deg,#492635,#211e34);border-color:#ff99ad55}
+.snowNotice.error svg:first-child{color:#ffbac6}
+.snowUpdate{grid-area:1/1;max-width:100%;z-index:1}
+.snowHeader .snowUpdateChip{height:34px;padding:0 11px;background:linear-gradient(120deg,#174360,#294165);color:#c3f5ff;border:1px solid #8bdcff4a;border-radius:18px;position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.snowUpdateChip svg{animation:snowDrop 2.4s ease-in-out infinite}
+.snowUpdateChip i{position:absolute;inset:auto 0 0;height:3px;background:#85ffe2;transform-origin:left;transition:transform .35s}
+.snowUpdate+.snowState{display:none}.snowUpdateChip span{overflow:hidden;text-overflow:ellipsis}.snowUpdateChip svg{flex:none}
+.liquid-window.is-android .snowHeader .snowUpdate .viht-update-banner{position:absolute;inset:100% 10px auto;margin:3px 0;padding:13px;background:linear-gradient(130deg,#183b50fa,#141d35fa);border:1px solid #bbe7ff38;box-shadow:0 15px 40px #0006;max-height:65vh;overflow:auto}
+.snowHeader .viht-update-banner button{font-size:12px}
+.snowHeader .viht-update-banner__action{color:#0b2936}
+@media(max-width:410px){.snowAccount>span:last-child{display:none}}
+@media(max-width:340px){.liquid-window.is-android .titlebar.snowHeader{gap:4px;padding-inline:9px}.snowWord{font-size:16px}.snowHeader .snowUpdateChip{padding:0 6px}.snowState{font-size:10px}}
+.liquid-window.is-android .fluent-page.devices-light.snowDevices{padding:8px 14px 116px;gap:10px;width:100%;max-width:610px;margin-inline:auto;box-sizing:border-box;color:#edf6ff}
+.snowCapacity{position:relative;isolation:isolate;overflow:hidden;border:1px solid #bce6ff2b;background:linear-gradient(135deg,#14344d,#182443 63%,#273955);border-radius:26px;padding:15px;box-shadow:inset 0 1px #fff1;flex:none;animation:snowPop .36s ease-out}
+.snowDeviceTitle{display:flex;align-items:center;gap:7px;color:#acf0ff}
+.snowDeviceTitle h1{font-size:20px;letter-spacing:-.65px;color:white;font-weight:730;margin:0}
+.snowDeviceTitle span{margin-left:auto;font-size:11px;color:#b6cadd}
+.snowDeviceTitle b{font-size:15px;margin-left:4px;color:#9df2dd}
+.snowMeter{display:flex;gap:3px;margin:15px 0 16px}
+.snowMeter i{height:5px;border-radius:6px;flex:1;background:#c9e6ff24}
+.snowMeter i.lit{background:linear-gradient(95deg,#79d8f8,#93fadc);box-shadow:0 0 8px #78f3ef44;animation:snowFill .4s backwards;transform-origin:left}
+.snowDevices.devices-light .device-inline-summary{display:grid;grid-template-columns:1.3fr 1fr;gap:7px}
+.snowDevices.devices-light .snowCapacity .device-inline-summary button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;min-height:43px;padding:5px 2px;background:#112542dc;border:1px solid #c5eeff38;color:#def5ff;border-radius:16px;font:650 clamp(11px,3vw,13px)/1.2 system-ui;transition:transform .17s}
+.snowDevices.devices-light .snowCapacity .device-inline-summary .invite-primary--compact{color:#0d2b37;background:linear-gradient(115deg,#9bf1db,#a2dfff)}
+.snowHelp{font-size:12px;color:#a8bed6;line-height:1.5;padding:0 5px}
+.snowHelp summary{cursor:pointer;display:flex;gap:5px;align-items:center;width:fit-content;min-height:28px}
+.snowHelp summary svg{transition:transform .2s}
+.snowHelp[open] svg{transform:rotate(180deg)}
+.snowHelp p{margin:4px 0;animation:snowPop .25s}
+.liquid-window.is-android .snowDevices .fluent-devices-toolbar{display:block;width:100%;min-width:0;margin:0;padding:0}
+.liquid-window.is-android .devices-light.snowDevices .fluent-filter-pills{display:flex;justify-content:start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:0;background:none}
+.liquid-window.is-android .devices-light.snowDevices .fluent-pill{flex:none;padding:0 11px;min-height:39px;background:#b2dfff0b;border:1px solid #a6d9fc21;border-radius:16px;color:#b7cde2;font-size:12px;transition:background .22s,border-color .22s;white-space:nowrap}
+.snowDevices.devices-light .fluent-pill::after{display:none}
+.liquid-window.is-android .devices-light.snowDevices .fluent-pill.active{background:#75e2d71a;border-color:#94fff357}
+.snowDevices .fluent-devices-list{display:flex;flex-direction:column;gap:8px}
+.liquid-window.is-android .devices-light.snowDevices .fluent-device-row{display:grid;grid-template-columns:38px minmax(0,1fr) 40px;align-items:center;gap:10px;border-radius:21px;padding:12px 7px 12px 12px;border:1px solid #bce4ff20;background:linear-gradient(118deg,#24405c75,#14203770);box-shadow:inset 0 1px #fff1;min-height:0}
+.snowAvatar{position:relative;display:grid;place-items:center;height:40px;border-radius:15px;background:#96cefa16;color:#b1dbff}
+.snowAvatar.online{background:#80f4d617;color:#9effda}
+.snowAvatar i{position:absolute;right:0;bottom:0;background:#94a7ba;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #172839}
+.snowAvatar.online i{background:#80f5c5;animation:snowSignal 2.6s infinite}
+.snowAvatar.disabled i{background:#ffb8ae}
+.snowDevices.devices-light .fluent-device-info{gap:3px;min-width:0}
+.snowDevices .fluent-device-meta{display:flex;flex-wrap:wrap;gap:5px}
+.snowDevices.devices-light .device-light-identity{margin:0;color:#adc5db}
+.snowDevices .device-live-rate{margin-top:2px;flex-wrap:wrap;gap:6px;color:#9be9dd}
+.snowDevices .fluent-device-actions .viht-device-more{width:40px;height:44px;min-width:0;background:transparent;color:#c1d9e8;border:none}
+.snowDevices button:active,.snowBell:active,.snowUpdateChip:active{transform:scale(.95)}
+.snowDetails{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 3px 16px;color:#b5cbe3;font-size:12px;overflow-wrap:anywhere}
+.viht-sheet-list.snowActions button{display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:14px;background:#b8dfff0d;border-radius:16px}
+.viht-sheet-list.snowActions button:last-child{color:#ffbbbd}
+@keyframes snowPop{from{opacity:0;transform:translateY(-5px) scale(.96)}}
+@keyframes snowOrbit{to{transform:rotate(360deg)}}
+@keyframes snowDrop{50%{transform:translateY(2px)}}
+@keyframes snowFill{from{transform:scaleX(0)}}
+@keyframes snowSignal{0%,100%{box-shadow:0 0 0 0 #83ffda55}60%{box-shadow:0 0 0 5px #83ffda00}}
+@media(prefers-reduced-motion:reduce){.snowHeader *,.snowDevices *{animation:none!important;transition:none!important}}

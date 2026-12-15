@@ -1,3 +1,5 @@
+import {WinterSky} from './Winter';
+import {Snowflake,Pause,Play,Pencil,Unlink,ChevronDown} from 'lucide-react';
 import './DevicesCompact.css';
 import './DevicesLight.css';
 import {DeviceRate} from './DeviceRate';
@@ -36,7 +38,7 @@ function maskHwid(value) {
   return text.length > 8 ? text.slice(0, 4) + '…' + text.slice(-4) : text ? '••••' : 'ID неизвестен';
 }
 
-function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBindingChanged }) {
+function DevicesScreen({ notify, token, hwid, limits: propLimits, lang = 'ru', onBindingChanged }) {
   const [confirm, confirmationSheet] = useAndroidConfirmation();
   const [actions, setActions] = useState(null);
   const [devices, setDevices] = useState(() => deviceSnapshots.get(token)?.devices || []);
@@ -55,14 +57,7 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
   const [editingName, setEditingName] = useState('');
   const [renameLoading, setRenameLoading] = useState(false);
 
-  // Toast / notification
-  const [toast, setToast] = useState(null);
-
-  const showToast = (message, isError = false) => {
-    setToast({ message, isError });
-    setTimeout(() => setToast(null), 3500);
-  };
-
+  const showToast = (message,isError=false) => notify(message,isError?'error':'success');
   const responseEpoch = useRef(0);
   const pendingActions = useRef(new Set());
   const [busyDevices, setBusyDevices] = useState(new Set());
@@ -317,26 +312,20 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
   const openAddSlot = () => window.dispatchEvent(new CustomEvent('viht-open-tariffs', { detail: { product: 'slots' } }));
 
   return (
-    <div className="fluent-page fluent-devices-page devices-compact devices-light">
-      {/* Toast alert */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            className={`fluent-toast ${toast.isError ? 'fluent-toast--error' : 'fluent-toast--success'}`}
-            initial={{ opacity: 0, y: -12, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.95 }}
-            transition={springs.cushioned}
-          >
-            <span>{toast.message}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <section className="device-inline-summary" aria-label="Слоты подписки">
-        <span className="device-inline-usage">Слоты <strong>{usage.used}<small> / {usage.total ?? '—'}</small></strong></span>
-        <OwnerInvite compact onAdded={()=>loadDevices(true)}/>
-        <button type="button" className="device-inline-buy" onClick={openAddSlot}><PlusCircle size={14}/><span>Купить слот</span></button>
+    <div className="fluent-page fluent-devices-page devices-compact devices-light snowDevices">
+      <section className="snowCapacity" aria-label="Устройства и слоты">
+        <WinterSky compact/>
+        <div className="snowDeviceTitle"><Snowflake size={20}/><h1>{lang==='en'?'Devices':'Устройства'}</h1>
+          <span>{lang==='en'?'Slots':'Слоты'} <b>{usage.used} / {usage.total ?? '—'}</b></span>
+        </div>
+        <div className="snowMeter" aria-hidden="true">
+          {Array.from({length:Math.min(32,Math.max(1,Number(usage.total)||1))},(_,i)=>
+            <i key={i} style={{animationDelay:i*22+'ms'}} className={usage.total && i<Math.floor(usage.used*Math.min(32,usage.total)/usage.total)?'lit':''}/>)}
+        </div>
+        <div className="device-inline-summary">
+          <OwnerInvite compact onAdded={()=>loadDevices(true)}/>
+          <button type="button" className="device-inline-buy" onClick={openAddSlot}><PlusCircle size={16}/>{lang==='en'?'Buy slot':'Купить слот'}</button>
+        </div>
       </section>
 
       {unidentified.length > 0 && <div className="fluent-card" style={{padding:12,fontSize:12,color:'var(--text-secondary)'}}>Старые клиенты без идентификатора: {unidentified.length}. Слоты не занимают; определить физическое устройство для них нельзя.</div>}
@@ -350,7 +339,7 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
         <div style={{display:'flex',gap:10}}><button className="btn btn--primary" disabled={!bindingTarget||bindingBusy} onClick={linkToPhone}>{bindingBusy?'Привязка…':'Подтвердить'}</button><button className="btn btn--secondary" disabled={bindingBusy} onClick={()=>setBindingDevice(null)}>Отмена</button></div>
       </div></div>}
 
-      <p className="device-status-explanation">«В сети» — VPN подключён. «Не на связи» — приложение давно не передавало статус. Последняя активность указана под названием.</p>
+      <details className="snowHelp"><summary>Как читать статусы <ChevronDown size={14}/></summary><p>«В сети» — VPN подключён. «Не на связи» — приложение давно не передавало статус. Последняя активность указана под названием.</p></details>
       {/* Filter Tabs with Sliding Active Indicator */}
       <div className="fluent-devices-toolbar">
         <div className="fluent-filter-pills">
@@ -395,19 +384,19 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
         ) : filteredDevices.length === 0 ? (
           <div className="fluent-empty-box">
             <Smartphone size={36} className="fluent-empty-icon" />
-            <h3>{t('devices_empty_title', lang)}</h3>
-            <p>{t('devices_empty_desc', lang)}</p>
+            <h3>{filter==='all'?t('devices_empty_title',lang):lang==='en'?'No matches':'Нет совпадений'}</h3>
+            {filter==='all'?<p>{t('devices_empty_desc',lang)}</p>:<button className='btn' onClick={()=>setFilter('all')}>Показать все</button>}
           </div>
         ) : (
           <>
-            {filteredDevices.map((device) => {
+            {filteredDevices.map((device,index) => {
               const isEditing = editingId === (device.physical_device_id || device.id || device.device_id);
               const isCurrent = isCurrentDevice(device);
               const busy = busyDevices.has(device.physical_device_id || device.id || device.device_id || device.hwid);
               const isOnline = deviceState(device) === 'online';
               const rawName = device.custom_name || device.device_model || device.name || t('device_fallback_name', lang);
               const displayName = fixMojibake(rawName);
-              const isVihtApp = isCurrent || (device.app_name && device.app_name.toLowerCase().includes('viht'));
+
 
               return (
                 <motion.div
@@ -417,18 +406,12 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }} exit={{opacity:0}}
 
-                  transition={{duration:.2}}
+                  transition={{duration:.22,delay:Math.min(index,6)*.035}}
                 >
-                  <div className={`fluent-device-avatar ${isVihtApp ? 'fluent-device-avatar--viht' : ''}`}>
-                    {isVihtApp ? (
-                      <img src={vihtLogo} alt="Viht" className="fluent-device-avatar-img" />
-                    ) : String(device.app_name || '').toLowerCase().includes('incy') ? (
-                      <Apple size={18} color="#6ee7b7" />
-                    ) : (
-                      getDeviceIcon(device.platform, device.device_model)
-                    )}
+                  <div className={'snowAvatar '+(device.disabled?'disabled':deviceState(device))} aria-hidden="true">
+                    {getDeviceIcon(device.platform,device.device_model)}
+                    <i/>
                   </div>
-
                   <div className="fluent-device-info">
                     <div className="fluent-device-name-row">
                       <AnimatePresence mode="wait">
@@ -522,9 +505,9 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
                     </div>
                     <div className="device-light-identity">
                       <span>{getAppChipLabel(device)}</span>
-                      <code>{maskHwid(device.hwid || device.hwid_short)}</code>
+                      
                     </div>
-                    <DeviceRate device={device} current={isCurrent} observedAt={observedAt}/>
+                    {isOnline&&!device.disabled&&<DeviceRate device={device} current={isCurrent} observedAt={observedAt}/>}
                   </div>
 
                   <div className="fluent-device-actions">
@@ -542,18 +525,19 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
         )}
       </div>
       {actions && <AndroidActionSheet title={actions.custom_name || actions.device_model || 'Действия с устройством'} onClose={()=>setActions(null)}>
-        <div className="viht-sheet-list">
-          <button type="button" onClick={()=>{handleStartRename(actions);setActions(null);}}>Переименовать</button>
+        <div className="snowDetails"><strong>{getAppChipLabel(actions)}</strong><span>{actions.device_model}</span><code>{maskHwid(actions.hwid || actions.hwid_short)}</code></div>
+        <div className="viht-sheet-list snowActions">
+          <button type="button" onClick={()=>{handleStartRename(actions);setActions(null);}}><Pencil size={17}/> Переименовать</button>
           <button type="button" onClick={()=>{
             const device = actions;
             setActions(null);
             performDeviceAction(device, ()=>handleToggleDevice(device));
-          }}>{actions.disabled ? 'Включить доступ' : 'Приостановить доступ'}</button>
+          }}><span>{actions.disabled?<Play size={17}/>:<Pause size={17}/>}</span>{actions.disabled ? 'Включить доступ' : 'Приостановить доступ'}</button>
           <button type="button" onClick={()=>{
             const device = actions;
             setActions(null);
             performDeviceAction(device, ()=>handleDeleteDevice(device));
-          }}>Отвязать от подписки</button>
+          }}><Unlink size={17}/> Отвязать от подписки</button>
         </div>
         <div className="viht-sheet-actions"><button type="button" onClick={()=>setActions(null)}>Закрыть</button></div>
       </AndroidActionSheet>}

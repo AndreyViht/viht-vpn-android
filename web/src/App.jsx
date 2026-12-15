@@ -17,7 +17,7 @@ import ProfileScreen from './components/ProfileScreen';
 import SettingsScreen from './components/SettingsScreen';
 import LoginScreen from './components/LoginScreen';
 import NoSubscriptionScreen from './components/NoSubscriptionScreen';
-import IosNotificationBanner from './components/IosNotificationBanner';
+
 import ForeignVpnModal from './components/ForeignVpnModal';
 import IosBottomNav from './components/IosBottomNav';
 import { isMobile, isAndroid } from './utils/platform';
@@ -231,7 +231,7 @@ export default function App() {
   }, []);
 
   const showToast = (message, type = 'success') => {
-    const id = Date.now();
+    const id = performance.now();
     setToast({ id, message, type });
     setTimeout(() => {
       setToast((prev) => (prev?.id === id ? null : prev));
@@ -1031,16 +1031,17 @@ export default function App() {
       <LiquidBackdrop />
 
       {/* Native Windows 11 TitleBar */}
-      <TitleBar title="Viht" isConnected={connectionState === 'connected'} user={user} onOpenHelp={handleOpenHelp} onOpenNews={()=>window.dispatchEvent(new Event('viht-open-news'))} newsUnread={newsUnread} minimizeToTray={settings.minimizeToTray !== false} />
+      <TitleBar state={connectionState} lang={currentLang} toast={toast} clearToast={()=>setToast(null)}
+        update={<UpdateBanner enabled={settings.notifyUpdate!==false} release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>} title="Viht" isConnected={connectionState === 'connected'} user={user} onOpenHelp={handleOpenHelp} onOpenNews={()=>window.dispatchEvent(new Event('viht-open-news'))} newsUnread={newsUnread} minimizeToTray={settings.minimizeToTray !== false} />
       <OwnerPairConfirmation onOpen={()=>setActiveTab('devices')} onAdded={()=>window.dispatchEvent(new Event('viht-devices-refresh'))}/>
       <VpnDiagnosticsPanel server={currentServer}/>
       <IosDeviceAccess allowOpen={false} copyLink={link=>window.electronAPI.copyText(link)} enabled={!!token&&!!user&&!user.is_guest} request={(action,body)=>iosCabinetRequest(token,action,body)} qrForLink={async link=>{const r=await window.electronAPI.inviteQr(link);if(!r.ok)throw Error(r.error);return r.dataUrl}} onChanged={()=>window.dispatchEvent(new Event("viht-devices-refresh"))}/>
       <JoinSubscription signedIn={!!token} beforeJoin={handleLogout}/>
-      <IosNotificationBanner toast={toast} onClose={() => setToast(null)} />
+
       {token&&user&&<AppAnnouncements key={'news:'+String(user.id||user.telegram_id||user.yandex_email)} accountId={String(user.id||user.telegram_id||user.yandex_email)} enabled={settings.notifyNews!==false} onUnreadChange={setNewsUnread}/>}
       {token && user && !user.is_guest && <SubscriptionBilling renewTrigger={renewTrigger} onRenewHandled={consumeRenewTrigger} key={String(user.id || user.telegram_id || user.yandex_email || token)} token={token} profileEmail={user.yandex_email || user.email || ""} accountId={String(user.id || user.telegram_id || user.yandex_email || 'current')} onPaid={() => { setProfileRetry(n => n + 1); setActiveTab("home"); if(settingsRef.current.notifyPayments!==false)showToast("Оплата получена. Обновляем подписку.", "success"); }} />}
       {token && user && !user.is_guest && <SubscriptionBilling product="slots" key={'slots:' + String(user.id || user.telegram_id || user.yandex_email || token)} token={token} profileEmail={user.yandex_email || user.email || ""} accountId={String(user.id || user.telegram_id || user.yandex_email || 'current')} onPaid={() => { setProfileRetry(n => n + 1); setActiveTab("home"); if(settingsRef.current.notifyPayments!==false)showToast("Оплата получена. Обновляем подписку.", "success"); }} />}
-      <UpdateBanner enabled={settings.notifyUpdate!==false} release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>
+
       <ForeignVpnModal
         detection={foreignVpnWarning}
         onClose={() => setForeignVpnWarning(null)}
@@ -1131,7 +1132,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <DevicesScreen onBindingChanged={() => synchronizeKeys(true)}
+                    {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <DevicesScreen notify={showToast} onBindingChanged={() => synchronizeKeys(true)}
                       token={token}
                       hwid={hwid}
                       limits={user?.limits}

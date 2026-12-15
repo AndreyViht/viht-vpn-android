@@ -34,7 +34,6 @@ export default function MainVpnScreen({accessDisabled=false, user, currentServer
   return <section className={'frost frostHome '+state}>
     <WinterSky/>
     <div className="frostScene">
-      <div className="frostTop"><Snowflake size={17}/>Viht VPN<span className="frostDot"/><span>{connected?(english?'Protected':'Защищено'):pending?label:(english?'VPN off':'VPN выключен')}</span></div>
       <div className="frostStage">
         <motion.button type="button" className="frostOrb" aria-label={connected?(english?'Disconnect VPN':'Отключить VPN'):label}
           disabled={pending||accessDisabled||(!connected&&!currentServer)} aria-busy={pending}

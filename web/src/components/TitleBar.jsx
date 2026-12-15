@@ -1,3 +1,5 @@
+import './SnowHeader.css';
+import {Snowflake, Check, CircleAlert, Loader2, Info} from 'lucide-react';
 import React from 'react';
 import { Minus, X, Shield, HelpCircle, Bell } from 'lucide-react';
 import SocialIcon from './SocialIcon';
@@ -110,7 +112,7 @@ export function getAuthProviderInfo(user, preferredProvider = null) {
   };
 }
 
-function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp, onOpenNews, newsUnread = 0, minimizeToTray = true }) {
+function TitleBar({ state, lang, toast, clearToast, update, title = "Viht", isConnected = false, user = null, onOpenHelp, onOpenNews, newsUnread = 0, minimizeToTray = true }) {
   const handleMinimize = () => {
     if (window.electronAPI?.minimizeWindow) {
       window.electronAPI.minimizeWindow();
@@ -125,8 +127,38 @@ function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp
 
   const authInfo = getAuthProviderInfo(user);
 
+  const en=lang==='en';
+  const busy=['connecting','disconnecting','reconnecting'].includes(state);
+  const label=({
+    connected:en?'Connected':'Подключено',
+    connecting:en?'Connecting':'Подключение',
+    reconnecting:en?'Reconnecting':'Повтор',
+    disconnecting:en?'Disconnecting':'Отключение',
+    error:en?'Error':'Ошибка'
+  })[state] || (en?'VPN off':'Отключено');
+  const NoticeIcon=toast?.type==='error'?CircleAlert:toast?.type==='success'?Check:Info;
+  if(isMobile) return <header className="titlebar titlebar--mobile snowHeader">
+    <div className={'snowWord '+(isConnected?'active':'')}><Snowflake size={22}/>{title}</div>
+    <div className="snowCenter">
+      {update}
+      {user && <span role="status" key={state} className={'snowState '+state}>
+        {busy?<Loader2 size={14}/>:<i/>}{label}
+      </span>}
+    </div>
+    {authInfo && <span className="snowAccount" title={authInfo.label+' · '+authInfo.account} aria-label={authInfo.label}>
+      <SocialIcon type={authInfo.type} size={19} shape="circle"/><span>{authInfo.label}</span>
+    </span>}
+    {user && onOpenNews && <button type="button" className="snowBell" onClick={onOpenNews} aria-haspopup="dialog" aria-label={newsUnread?'Новости: непрочитанных '+newsUnread:'Новости'}>
+      <Bell size={18}/>{newsUnread>0&&<b>{newsUnread>99?'99+':newsUnread}</b>}
+    </button>}
+    {toast&&<button type="button" key={toast.id} className={'snowNotice '+toast.type} onClick={clearToast} aria-label={'Закрыть · '+toast.message}>
+      <NoticeIcon size={19}/><span role={toast.type==='error'?'alert':'status'}>{toast.message}</span><X size={15}/>
+    </button>}
+  </header>;
+
   return (
     <div className={`titlebar ${isMobile ? 'titlebar--mobile' : ''}`}>
+      {update}
       <div className="titlebar-drag-region">
         <div className="titlebar-brand">
           <div className={`titlebar-icon-wrap ${isConnected ? 'connected' : ''}`}>
