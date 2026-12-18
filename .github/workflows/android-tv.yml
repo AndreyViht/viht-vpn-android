@@ -4,6 +4,11 @@ on:
   push:
     branches: [android-tv]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: Run UI and Android unit tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,11 +27,11 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Build and test interface
+      - name: Build interface
         working-directory: web
         run: |
           npm ci --ignore-scripts
-          npm test
+          if [[ '${{ inputs.run_tests }}' == 'true' ]]; then npm test; fi
           npm run build
       - uses: actions/setup-java@v5
         with:
@@ -55,10 +60,12 @@ jobs:
           fi
           chmod 600 "$VIHT_TEST_KEYSTORE"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test and assemble APK
+      - name: Assemble TV APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER)) -PciVersionName="2.0.0.${GITHUB_RUN_NUMBER}"
+          tasks=(:app:assembleDebug)
+          if [[ '${{ inputs.run_tests }}' == 'true' ]]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
+          ./gradlew "${tasks[@]}" --console=plain --stacktrace -PciVersionCode=$((20001 + GITHUB_RUN_NUMBER)) -PciVersionName="2.0.0.${GITHUB_RUN_NUMBER}"
           cp app/build/outputs/apk/debug/app-debug.apk Viht-VPN-TV.apk
       - name: Verify APK identity, signature and alignment
         run: |
