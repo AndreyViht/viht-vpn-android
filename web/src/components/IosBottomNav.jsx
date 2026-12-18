@@ -42,7 +42,7 @@ function IosBottomNav({
         onTabChange(tabs[next].id);
         buttons.current[next]?.focus();
       }}>
-        <span className="viht-nav-lens" aria-hidden="true" style={{transform:`translateX(${Math.max(0,tabs.findIndex(tab=>tab.id===activeTab))*100}%)`}}/>
+        <span className="tvRail" aria-hidden="true" style={{transform:`translateX(${Math.max(0,tabs.findIndex(tab=>tab.id===activeTab))*100}%)`}}/>
         {tabs.map((tab, index) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

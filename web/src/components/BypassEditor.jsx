@@ -1,3 +1,4 @@
+import {usePages} from '../TvPages';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, X } from 'lucide-react';
@@ -70,6 +71,7 @@ function BypassForm({ settings, onUpdateSetting }) {
 
   const installed = new Set(apps.map(app => app.packageName));
   const choices = [...apps, ...excluded.filter(pkg => !installed.has(pkg)).map(pkg => ({ packageName: pkg, label: pkg }))];
+  const appsPage=usePages(choices,2),sitesPage=usePages(domains,1);
   return <>
     <div className="bypass-form" data-tv-scroll>
       <button type="button" className="bypass-option" aria-pressed={directRussia} disabled={saving} onClick={() => setDirectRussia(value => !value)}>
@@ -81,7 +83,7 @@ function BypassForm({ settings, onUpdateSetting }) {
         {appsError && <button type="button" className="btn btn--secondary" onClick={() => setAttempt(value => value + 1)}>Повторить загрузку</button>}
         {appsError && <p role="alert">{appsError}</p>}
         {!loading && !appsError && !choices.length && <p>Приложения для выбора не найдены.</p>}
-        {choices.map(app => {
+        {appsPage.controls}{appsPage.rows.map(app => {
           const selected = excluded.includes(app.packageName);
           return <button key={app.packageName} type="button" className="bypass-option" aria-pressed={selected} disabled={saving}
             onClick={() => setExcluded(items => selected ? items.filter(pkg => pkg !== app.packageName) : [...items, app.packageName])}>
@@ -95,7 +97,7 @@ function BypassForm({ settings, onUpdateSetting }) {
           <input aria-label="Адрес сайта" value={site} onChange={event => setSite(event.target.value)} placeholder="example.com" disabled={saving} />
           <button className="btn btn--secondary" type="submit" disabled={saving}>Добавить</button>
         </form>
-        {domains.map(domain => <button type="button" className="bypass-option" key={domain} disabled={saving} aria-label={'Удалить ' + domain}
+        {sitesPage.controls}{sitesPage.rows.map(domain => <button type="button" className="bypass-option" key={domain} disabled={saving} aria-label={'Удалить ' + domain}
           onClick={() => setDomains(items => items.filter(item => item !== domain))}><span>{domain}</span><X size={17} /></button>)}
       </section>
     </div>

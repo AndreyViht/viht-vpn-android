@@ -19,3 +19,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+import {fitTV} from './TvPages';
+fitTV();

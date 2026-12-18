@@ -110,6 +110,11 @@ export function getAuthProviderInfo(user, preferredProvider = null) {
   };
 }
 
+function TvClock(){
+ const [now,setNow]=React.useState(()=>new Date());
+ React.useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),10000);return()=>clearInterval(timer)},[]);
+ return <time className="tvClock">{now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time>
+}
 function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp, onOpenNews, newsUnread = 0, minimizeToTray = true }) {
   const handleMinimize = () => {
     if (window.electronAPI?.minimizeWindow) {
@@ -132,7 +137,7 @@ function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp
           <div className={`titlebar-icon-wrap ${isConnected ? 'connected' : ''}`}>
             <Snowflake className="titlebar-icon" size={24} />
           </div>
-          <span className="titlebar-title">{title}</span>
+          <span className="titlebar-title">{title}</span><b className="tvBrand">TV</b>
           {!isMobile && <span className="titlebar-badge">Desktop</span>}
 
           {authInfo && (
@@ -147,6 +152,8 @@ function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp
         </div>
       </div>
 
+      {user&&<span className={'tvSignal'+(isConnected?' live':'')} aria-label={isConnected?'VPN подключён':'VPN не подключён'}><i/><i/><i/><i/> VPN</span>}
+      <TvClock/>
       {user && onOpenNews && <button className="titlebar-news" onClick={onOpenNews} aria-haspopup="dialog" aria-label={newsUnread?'Новости: непрочитанных '+newsUnread:'Новости'}><Bell size={16}/>{newsUnread>0&&<span>{newsUnread>99?'99+':newsUnread}</span>}</button>}
       {!isMobile && (
         <div className="titlebar-controls">

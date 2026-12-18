@@ -1,3 +1,4 @@
+import {usePages} from '../TvPages';
 import './DevicesCompact.css';
 import {OwnerInvite} from './SubscriptionInvite';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -291,6 +292,7 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
 
   const openAddSlot = () => window.dispatchEvent(new CustomEvent('viht-open-tariffs', { detail: { product: 'slots' } }));
 
+  const pages=usePages(filteredDevices,2,filter);
   return (
     <div className="fluent-page fluent-devices-page devices-compact">
       {/* Toast alert */}
@@ -360,7 +362,7 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
       </div>
 
       {/* Device List with Smooth Exit & Entry */}
-      <div className="fluent-devices-list">
+      {pages.controls}<div className="fluent-devices-list">
         {loading ? (
           <div className="fluent-loading-box">
             <Loader2 size={32} className="spinning fluent-spinner-glow" />
@@ -374,7 +376,7 @@ function DevicesScreen({ token, hwid, limits: propLimits, lang = 'ru', onBinding
           </div>
         ) : (
           <>
-            {filteredDevices.map((device) => {
+            {pages.rows.map((device) => {
               const isEditing = editingId === (device.physical_device_id || device.id || device.device_id);
               const isCurrent = isCurrentDevice(device);
               const isOnline = device.online && !device.disabled;

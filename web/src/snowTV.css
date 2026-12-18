@@ -99,3 +99,69 @@ html body #root .is-android :is(button,a[href],input,select,textarea,[tabindex="
  #root .is-android .tv-code-pad{gap:6px}
 }
 @media(max-width:850px){#root .is-android .fluent-servers-list{grid-template-columns:1fr}}
+/* Aurora curtains and reflected light */
+.tvVeil{position:absolute;inset:-26% -15% 23%;background:radial-gradient(ellipse 52% 64% at 38% 0%,transparent 72%,#24eec336 88%,#59ffdf80 95%,transparent 100%);transform-origin:49% 20%;animation:tvWave 10s ease-in-out infinite alternate}
+.tvVeil.violet{background:radial-gradient(ellipse 66% 63% at 89% 3%,transparent 72%,#507eff29 88%,#9f77ff66 96%,transparent 100%);animation:tvWave 14s -8s ease-in-out infinite alternate-reverse}
+@keyframes tvWave{from{transform:translate(-5%,-4%) rotate(-12deg) scaleY(.85);opacity:.56}to{transform:translate(6%,7%) rotate(9deg) scaleY(1.16);opacity:1}}
+.tvRipples{animation:tvWater 7s ease-in-out infinite alternate}
+@keyframes tvWater{from{opacity:.35;transform:translateX(-70px)}to{opacity:.9;transform:translateX(185px)}}
+.winterTV i.nearSnow{opacity:.9;box-shadow:0 0 7px #c8efff;animation-name:tvFlurry}
+@keyframes tvFlurry{0%{transform:translate(0,0) scale(1.45)}50%{transform:translate(4vw,48vh)}100%{transform:translate(-3vw,102vh) scale(1.4)}}
+#root .is-android .titlebar{display:flex;align-items:center;gap:1.55vw;background:linear-gradient(#011023ba,transparent)!important;padding:0 5vw!important}
+#root .is-android .titlebar-drag-region{flex:1}
+#root .titlebar .titlebar-brand{display:flex;align-items:center;gap:.7vw}
+#root .titlebar .titlebar-title{font-size:clamp(21px,2.6vw,48px)}
+.tvBrand{font-size:clamp(11px,1.1vw,22px);background:#abffef;color:#05263a;padding:.15em .42em;border-radius:.42em}
+#root .titlebar .titlebar-auth-pill{position:static;margin:0 0 0 1vw;padding:.45em .88em;background:#d3fbff0d;border:1px solid #e8ffff29}
+.tvClock{font-size:clamp(18px,2vw,40px);font-weight:620;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tvSignal{display:flex;align-items:baseline;color:#bdd1e1;font:700 clamp(12px,1.2vw,25px) system-ui;gap:.15em;padding-right:1.45vw;border-right:1px solid #ffffff47}
+.tvSignal i{height:.38em;width:.22em;background:currentColor;border-radius:4px;opacity:.38}
+.tvSignal i:nth-child(2){height:.6em}.tvSignal i:nth-child(3){height:.82em}.tvSignal i:nth-child(4){height:1.04em;margin-right:.42em}
+.tvSignal.live{color:#8affda}.tvSignal.live i{opacity:1;box-shadow:0 0 7px #63ffd8a1}
+#root .is-android .titlebar-news{margin:0;background:linear-gradient(145deg,#c8efff35,#a7cbff0a);box-shadow:inset 0 1px #efffff38}
+#root .is-android .ios-bottom-bar__island{position:relative;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:0!important;width:86vw!important;background:linear-gradient(165deg,#23435ade,#09182df7 58%,#162848ed)!important;border-radius:10vh!important;border:1px solid #dcfcff5e!important;box-shadow:inset 0 2px 3px #ffffff22,0 6px 24px #020b1a99!important;padding:7px!important}
+.tvRail{position:absolute;inset:7px auto 7px 7px;width:calc((100% - 14px)/5);border-radius:8vh;background:linear-gradient(125deg,#aaffec,#87d8fa);box-shadow:inset 0 2px 3px #fff9,0 0 22px #63e9ff40;transition:transform .32s cubic-bezier(.2,.82,.22,1);pointer-events:none}
+#root .is-android .ios-bottom-bar .ios-tab-item{width:100%;min-width:0;margin:0;position:relative;z-index:1;border-radius:8vh!important;background:transparent!important;box-shadow:none;padding:0!important}
+#root .ios-bottom-bar .ios-tab-item--active :is(.ios-tab-item__label,.ios-tab-item__icon,.ios-tab-item__icon-wrap){color:#052438!important;text-shadow:none!important}
+#root .ios-bottom-bar .ios-tab-item__icon-wrap{background:none!important;box-shadow:none!important}
+#root .ios-bottom-bar .ios-tab-item__label{font-weight:650}
+html body #root .is-android .ios-tab-item:focus{outline-offset:0!important;box-shadow:0 0 16px #abffff6e!important}
+@media(prefers-reduced-motion:reduce){.tvVeil,.tvRipples,.winterTV i.nearSnow{animation:none!important}.tvRail{transition:none}}
+@media(prefers-reduced-motion:no-preference){
+ #root .is-android :is(.winterTV i,.tvVeil,.tvAurora,.tvRipples,.tvOrbit,.tvSpinner,.titlebar-icon,.fluent-server-row__flag){animation-iteration-count:infinite!important}
+ #root .is-android .winterTV i{animation-duration:var(--fall)!important}
+ #root .is-android .tvVeil{animation-duration:10s!important}
+ #root .is-android .tvVeil.violet{animation-duration:14s!important}
+ #root .is-android .tvAurora{animation-duration:13s!important}
+ #root .is-android .tvRipples{animation-duration:7s!important}
+ #root .is-android .tvOrbit{animation-duration:18s!important}
+ #root .is-android .tvSpinner{animation-duration:1s!important}
+ #root .is-android .titlebar-icon{animation-duration:35s!important}
+ #root .is-android .fluent-server-row__flag{animation-duration:2.4s!important}
+ #root .is-android .tvRail{transition-duration:.32s!important}
+}
+.tvPages,.tvSubnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto;flex:none}
+.tvPages>button,.tvSubnav>button{display:flex;align-items:center;justify-content:center;min-height:34px;background:#1a3b54;color:#efffff;font-weight:650;font-size:clamp(14px,1.3vw,26px);border:1px solid #bcf7ff44;border-radius:20px;padding:4px 14px}
+.tvPages span{white-space:nowrap;color:#c8faff;font-size:clamp(14px,1.3vw,26px)}
+.tvSubnav button[aria-pressed=true]{color:#04152a;background:var(--polar)}
+#root .fluent-settings-section [hidden]{display:none!important}
+#root .is-android .fluent-settings-section .fluent-toggle-row{padding:1vh 1.3vw;min-height:0}
+#root .is-android .fluent-settings-section .fluent-section-desc{margin:0 0 .7vh}
+#root .is-android .fluent-settings-section .fluent-section-title{margin:0 0 1vh}
+#root .is-android .fluent-about-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+#root .is-android .fluent-about-row{padding:5px 0}
+#root .is-android .fluent-settings-layout{min-height:0}
+#root .is-android .fluent-servers-list{gap:1.6vh}
+#root .is-android .fluent-server-row{padding:1.4vh 1.3vw!important}
+#root .is-android .viht-profile-segments{display:flex;align-items:center}
+#root .is-android .viht-profile-segments .tvPages{order:3;margin:0 8px}
+.bypass-form[data-tv-scroll]{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.bypass-form[data-tv-scroll]>.bypass-option{grid-column:1/-1}
+.bypass-form[data-tv-scroll] section{min-width:0}
+@media(max-height:600px){.bypass-form[data-tv-scroll] .bypass-option{padding:5px;min-height:30px}.bypass-form[data-tv-scroll] h3{margin:2px}}
+
+#root .is-android .titlebar-brand .titlebar-title{width:auto;min-width:max-content;max-width:none;flex:none}
+#root .is-android .tv-home-server span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#root .is-android .tv-home-server>svg{flex:none}
+#root .is-android .fluent-settings-layout{box-sizing:border-box}
+#root .is-android .tvPages>button{width:auto;flex:none}

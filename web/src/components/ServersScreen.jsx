@@ -1,3 +1,4 @@
+import {usePages} from '../TvPages';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -43,13 +44,14 @@ function ServersScreen({
   };
 
   const availableServers = servers || [];
+  const pages=usePages(availableServers,window.innerWidth<=850?3:6);
 
   return (
     <div className="fluent-page fluent-servers-page">
         {accessDisabled && <div role="alert" className="guest-access-notice">Владелец отключил ваш доступ. Вы не можете пользоваться VPN. Для восстановления доступа обратитесь к владельцу подписки.</div>}
       {/* Header */}
       <div className="fluent-page-header">
-        <div className="fluent-page-header__actions">
+        <div className="fluent-page-header__actions">{pages.controls}
           <motion.button data-motion-press="true"
             type="button"
             className="btn btn--secondary btn--sm"
@@ -86,7 +88,7 @@ function ServersScreen({
             <p style={{ fontSize: '13px' }}>{lang === 'en' ? 'Sync your subscription to load the current server list.' : 'Синхронизируйте подписку, чтобы загрузить актуальный список.'}</p>
           </div>
         ) : (
-          availableServers.map((server) => {
+          pages.rows.map((server) => {
             const isSelected = server.id === currentServer?.id;
             const countryCode = getCountryCode(server);
             const pingClass = getPingColorClass(server.ping);

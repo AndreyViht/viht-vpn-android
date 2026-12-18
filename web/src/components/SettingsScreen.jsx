@@ -1,3 +1,4 @@
+import {usePages} from '../TvPages';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -64,6 +65,7 @@ function SettingsScreen({
     return()=>{unsubscribe?.();window.removeEventListener('focus',refresh)};
   },[]);
 
+  const [about,setAbout]=useState(initialCategory==="advanced");
   const [activeCategory, setActiveCategory] = useState(initialCategory); // 'connection' | 'windows' | 'notifications' | 'appearance' | 'advanced'
   const [engineInfo, setEngineInfo] = useState(null);
   useEffect(() => {
@@ -203,8 +205,9 @@ function SettingsScreen({
     finally { setInstallingUpdate(false); }
   };
 
-  useEffect(() => { if (initialCategory === 'advanced') handleCheckUpdate(); }, [initialCategory]);
+  useEffect(() => { if (initialCategory === 'advanced') {setAbout(true);handleCheckUpdate();} }, [initialCategory]);
 
+  const notesPage=usePages(releaseHistory,1);
   return (
     <div className="fluent-page fluent-settings-page">
       <div className="fluent-settings-layout">
@@ -218,7 +221,7 @@ function SettingsScreen({
                 key={cat.id}
                 type="button"
                 className={`fluent-settings-tab-btn ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveCategory(cat.id)}
+                onClick={() => {setActiveCategory(cat.id);setAbout(false)}}
                 aria-pressed={isActive}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.97 }}
@@ -543,7 +546,11 @@ function SettingsScreen({
                 exit={{ opacity: 0, y: -4 }}
                 transition={springs.natural}
               >
-                <h3 className="fluent-section-title">{t('cat_advanced', currentLang)}</h3>
+                <div className="tvSubnav">
+                  <button type="button" aria-pressed={!about} onClick={()=>setAbout(false)}>{currentLang==='en'?'Network':'Сеть'}</button>
+                  <button type="button" aria-pressed={about} onClick={()=>setAbout(true)}>{currentLang==='en'?'Updates':'Обновления'}</button>
+                </div>
+                <div hidden={about}>
                 <p className="fluent-section-desc">
                   {currentLang === 'en' ? 'Diagnostics, DNS routing, and system logs.' : 'Диагностика, маршрутизация DNS и системные журналы.'}
                 </p>
@@ -602,8 +609,8 @@ function SettingsScreen({
                 </div>
 
 
-                {/* О программе & проверка обновлений */}
-                <div className="fluent-card fluent-about-card">
+                </div>
+                <div hidden={!about} className="fluent-card fluent-about-card">
                   <div className="fluent-about-header">
                     <Info size={16} />
                     <strong>{currentLang === 'en' ? 'About VihtVPN' : 'О приложении VihtVPN'}</strong>
@@ -756,7 +763,7 @@ function SettingsScreen({
                     )}
 
                     {updateInfo && ['downloading','error'].includes(updateStatus) && <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}><button type="button" className="btn btn--secondary btn--sm" onClick={()=>handleDownloadUpdate(true)}>Повторить загрузку</button><button type="button" className="btn btn--secondary btn--sm" onClick={()=>window.electronAPI?.openExternal?.(updateInfo.downloadUrl)}>Скачать APK вручную</button></div>}
-                    {showReleaseNotes && <section className="viht-release-history" aria-label="История изменений">{releaseHistory.length?releaseHistory.map(release=><article key={release.version}><strong>Версия {release.version}</strong><ul>{release.changelog.map((line,index)=><li key={index}>{line}</li>)}</ul></article>):<p>Здесь сохраняются изменения полученных обновлений. Проверьте обновления, чтобы загрузить описание.</p>}</section>}
+                    {showReleaseNotes && <section className="viht-release-history" aria-label="История изменений">{notesPage.controls}{releaseHistory.length?notesPage.rows.map(release=><article key={release.version}><strong>Версия {release.version}</strong><ul>{release.changelog.map((line,index)=><li key={index}>{line}</li>)}</ul></article>):<p>Здесь сохраняются изменения полученных обновлений. Проверьте обновления, чтобы загрузить описание.</p>}</section>}
 
                     {updateError && (
                       <p className="settings-update-error" style={{ marginTop: '8px' }}>{updateError}</p>

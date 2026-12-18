@@ -1,7 +1,7 @@
 import React from 'react';
 import {Monitor} from 'lucide-react';
 
-const flakes = Array.from({length:42},(_,i)=><i key={i} style={{left:(i*61%103)+'%',animationDelay:-(i*17%29)+'s',animationDuration:(11+i%8*2)+'s',width:2+i%3,height:2+i%3}}/>);
+const flakes = Array.from({length:76},(_,i)=><i key={i} className={i%4===0?'nearSnow':'farSnow'} style={{left:(i*61%103)+'%',animationDelay:-(1+i*31%49)+'s','--fall':(i%4===0?8+i%7:15+i%12)+'s',width:2+i%3,height:2+i%3}}/>);
 const trees = [0,1].map(side=><g key={side} transform={side?'translate(1600 0) scale(-1 1)':undefined}>
  {Array.from({length:20},(_,i)=>{
  const x=i*20+(i*7%13), h=(1-i/25)*(.54+(i*7%13)/21);
@@ -21,7 +21,7 @@ export function GuestTV({user,server,state,disabled,version,onProfile,onServers}
 }
 export default React.memo(function WinterTV(){
  return <div className="winterTV" aria-hidden="true">
- <div className="tvAurora"/>
+ <div className="tvAurora"/><div className="tvVeil"/><div className="tvVeil violet"/>
  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
  <defs>
  <linearGradient id="tvLake" x2="0" y2="1"><stop stopColor="#508ab3"/><stop offset=".38" stopColor="#163e63"/><stop offset="1" stopColor="#041225"/></linearGradient>
@@ -40,8 +40,12 @@ export default React.memo(function WinterTV(){
  <path fill="#0b2843" d="M0 466Q300 506 514 651L680 676H1050Q1320 552 1600 504V700H0Z"/>
  <path fill="url(#tvLake)" d="M0 676H1600V900H0Z"/>
  {Array.from({length:36},(_,i)=><rect key={i} x={460+i*263%659} y={677+i*i%214} width={i*59%147} height="1" fill="#b9fffa" opacity=".24"/>)}
+ <g className="tvRipples" fill="#6efce9">
+ {Array.from({length:18},(_,i)=><ellipse key={i} cx={610+Math.sin(i*12)*104} cy={681+i*7} rx={68+i*4} ry={1+i%3} opacity={.22-i*.009}/>)}
+ </g>
  <path fill="#06192b" d="M0 619L520 704 113 783 0 846ZM1600 600L1128 692 1600 823Z"/>
  {trees}
  </svg>{flakes}
  </div>
 })
+
