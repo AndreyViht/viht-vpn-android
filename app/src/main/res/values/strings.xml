@@ -319,6 +319,7 @@
     <string name="server_netherlands">Netherlands</string>
     <string name="server_sweden">Sweden (Stockholm)</string>
     <string name="server_russia">Russia (YouTube No Ads)</string>
+    <string name="wink_service_info">Viht проверяет активное окно и фокус для управления стрелками в Wink. Для перемотки нужен доступ к медиасессиям. Нажатия и содержимое экрана не сохраняются и не передаются.</string>
 </resources>
 
 

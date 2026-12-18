@@ -85,6 +85,14 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                             put(JSONObject().put("packageName", app.packageName).put("label", app.label))
                         }
                     }
+                    "winkState" -> ok().put("remote",WinkRemote.running).put("media",WinkRemote.mediaAllowed(activity))
+                        .put("installed",runCatching { activity.packageManager.getApplicationInfo(WinkRemote.APP,0).enabled }.getOrDefault(false))
+                        .put("status",WinkRemote.status)
+                    "winkSetup" -> {
+                        val action=if(args.optString(0)=="remote") Settings.ACTION_ACCESSIBILITY_SETTINGS else Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+                        try { openIntent(Intent(action)) } catch (_:android.content.ActivityNotFoundException) { openIntent(Intent(Settings.ACTION_SETTINGS)) }
+                        ok()
+                    }
                     "getVpnNotificationSettings" -> ok().put("enabled",VpnNotification.enabled(activity)).put("tileAdded",preferences.getBoolean("tileAdded",false))
                     "openVpnNotificationSettings" -> { val manager=activity.getSystemService(android.app.NotificationManager::class.java); val intent=Intent(if(manager.areNotificationsEnabled()) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,activity.packageName).putExtra(Settings.EXTRA_CHANNEL_ID,VpnNotification.CHANNEL); openIntent(intent); ok() }
                     "getVpnStatus" -> VpnStatus.snapshot()
@@ -226,7 +234,7 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
     private suspend fun applySettings(settings: JSONObject): JSONObject {
         VpnBypassSettings.domains(settings); VpnBypassSettings.packages(settings)
         val previous = JSONObject(preferences.getString("vpnSettings", "{}") ?: "{}")
-        val changed = previous.optBoolean("legacyVpnCore", false) != settings.optBoolean("legacyVpnCore", false) || previous.optBoolean("tvBypassRussia") != settings.optBoolean("tvBypassRussia") || listOf("dnsAdblock", "allowLan").any { previous.optBoolean(it, true) != settings.optBoolean(it, true) } || VpnBypassSettings.domains(previous)!=VpnBypassSettings.domains(settings) || VpnBypassSettings.packages(previous)!=VpnBypassSettings.packages(settings)
+        val changed = previous.optBoolean("legacyVpnCore", false) != settings.optBoolean("legacyVpnCore", false) || previous.optBoolean("tvBypassRussia") != settings.optBoolean("tvBypassRussia") || listOf("dnsAdblock", "allowLan", "winkDirect").any { previous.optBoolean(it, true) != settings.optBoolean(it, true) } || VpnBypassSettings.domains(previous)!=VpnBypassSettings.domains(settings) || VpnBypassSettings.packages(previous)!=VpnBypassSettings.packages(settings)
         val state=VpnStatus.state.value
         if(changed && state==VpnConnectionState.CONNECTING) return error("Дождитесь завершения подключения")
         if(!changed || state in setOf(VpnConnectionState.DISCONNECTED,VpnConnectionState.ERROR)) {

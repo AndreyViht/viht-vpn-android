@@ -84,10 +84,11 @@ function BypassForm({ settings, onUpdateSetting }) {
         {appsError && <p role="alert">{appsError}</p>}
         {!loading && !appsError && !choices.length && <p>Приложения для выбора не найдены.</p>}
         {appsPage.controls}{appsPage.rows.map(app => {
-          const selected = excluded.includes(app.packageName);
-          return <button key={app.packageName} type="button" className="bypass-option" aria-pressed={selected} disabled={saving}
+          const autoWink=app.packageName==='ru.rt.video.app.tv' && settings.winkDirect!==false;
+          const selected = autoWink || excluded.includes(app.packageName);
+          return <button key={app.packageName} type="button" className="bypass-option" aria-pressed={selected} disabled={saving||autoWink}
             onClick={() => setExcluded(items => selected ? items.filter(pkg => pkg !== app.packageName) : [...items, app.packageName])}>
-            <span>{app.label}</span><span className="bypass-check" aria-hidden="true">{selected && <Check size={17} />}</span>
+            <span>{app.label}{autoWink?' · Настройки → Wink':''}</span><span className="bypass-check" aria-hidden="true">{selected && <Check size={17} />}</span>
           </button>;
         })}
       </section>

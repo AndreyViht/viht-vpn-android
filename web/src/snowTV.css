@@ -165,3 +165,13 @@ html body #root .is-android .ios-tab-item:focus{outline-offset:0!important;box-s
 #root .is-android .tv-home-server>svg{flex:none}
 #root .is-android .fluent-settings-layout{box-sizing:border-box}
 #root .is-android .tvPages>button{width:auto;flex:none}
+#root .is-android .fluent-settings-tabs{gap:.65vh;padding:1.2vh}
+#root .is-android .fluent-settings-tabs .fluent-settings-tab-btn{height:9vh;min-height:34px;flex-direction:row;gap:1vw;padding:.5vh 1vw}
+#root .winkPanel{display:grid;gap:1.6vh}
+.winkPanel header,.winkGrant{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.winkPanel header strong{font-size:4vh;color:#ffba86;letter-spacing:-.03em}
+.winkPanel header span{font-size:var(--read);color:var(--polar)}
+.winkGrant button{flex:1;background:linear-gradient(130deg,#28364d,#0c253e);border:var(--rim);border-radius:2vh;display:grid;gap:.45vh;padding:1.6vh 1.4vw;text-align:left;color:white;font:inherit}
+.winkGrant button span,.winkPanel>p{font-size:clamp(12px,1.3vw,26px);color:#ccdfef;line-height:1.32;margin:0}
+.winkPanel>p{text-shadow:0 1px 5px #000;background:#05152abc;border-radius:1.8vh;padding:1.3vh 1vw}
+#root .winkPanel .fluent-toggle-text p{margin:0}

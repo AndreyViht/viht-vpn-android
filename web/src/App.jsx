@@ -155,7 +155,7 @@ export default function App() {
       killSwitch: true,
       allowLan: true,
       tvBypassRussia: false,
-      dnsAdblock: true,
+      dnsAdblock: true, winkDirect:true, winkSeek:true,
     };
   });
 
@@ -867,7 +867,7 @@ export default function App() {
   }, [token]);
 
   const handleUpdateSetting = useCallback(async (key, value) => {
-    const networkChange = ['killSwitch', 'allowLan', 'tvBypassRussia', 'dnsAdblock', 'legacyVpnCore', 'excludedApps', 'excludedDomains', 'bypassRules'].includes(key);
+    const networkChange = ['winkDirect','winkSeek','killSwitch', 'allowLan', 'tvBypassRussia', 'dnsAdblock', 'legacyVpnCore', 'excludedApps', 'excludedDomains', 'bypassRules'].includes(key);
     if (networkChange && settingsChangeRef.current) {
       showToast('Дождитесь применения предыдущей сетевой настройки', 'info');
       return { ok: false, error: 'Дождитесь применения предыдущей сетевой настройки' };

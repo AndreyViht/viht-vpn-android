@@ -150,6 +150,7 @@ function SettingsScreen({
 
   const categories = [
     { id: 'connection', label: t('cat_connection', currentLang), icon: Sliders },
+    { id:'wink', label:'Wink', icon:Monitor },
     { id: 'windows', label: isAndroid ? 'Android TV' : t('cat_windows', currentLang), icon: Monitor },
     { id: 'notifications', label: t('cat_notifications', currentLang), icon: Bell },
     { id: 'appearance', label: t('cat_appearance', currentLang), icon: Palette },
@@ -245,6 +246,7 @@ function SettingsScreen({
         <div className="fluent-settings-content">
           <AnimatePresence mode="wait">
             {/* 1. ПОДКЛЮЧЕНИЕ */}
+            {activeCategory==='wink' && <WinkPanel key="wink" settings={settings} update={onUpdateSetting}/>}
             {activeCategory === 'connection' && (
               <motion.div
                 key="cat-connection"
@@ -839,3 +841,31 @@ function SettingsScreen({
 }
 
 export default React.memo(SettingsScreen);
+
+function WinkPanel({settings,update}){
+ const [state,setState]=useState(null), [error,setError]=useState('');
+ const enabled=settings.winkSeek!==false, direct=settings.winkDirect!==false;
+ const manual=(settings.bypassRules?.apps||settings.excludedApps||[]).includes('ru.rt.video.app.tv');
+ useEffect(()=>{
+  let alive=true;
+  const refresh=async()=>{try{const result=await window.electronAPI?.winkState?.();if(alive)setState(result?.ok?result:{failed:true})}catch{if(alive)setState({failed:true})}};
+  refresh();
+  const off=window.electronAPI?.onAppResumed?.(refresh);
+  window.addEventListener('focus',refresh);
+  return ()=>{alive=false;off?.();window.removeEventListener('focus',refresh)};
+ },[]);
+ const setup=async key=>{
+   setError('');
+   try{if(!(await window.electronAPI.winkSetup(key))?.ok)throw Error()}catch{setError('Откройте настройки Android TV вручную')}
+ };
+ const message=state?.failed?'Нет связи с Android':!state?'Проверяем…':!state.installed?'Wink TV не найден':!enabled?'Перемотка выключена':!state.remote||!state.media?'Нужны разрешения':({sent:'Команда отправлена',session:'Нет медиасессии Wink',seek:'Перемотка недоступна',unavailable:'Нет доступа к плееру'})[state.status]||'Ожидание плеера';
+ return <section className="fluent-settings-section winkPanel">
+   <header><strong>Wink</strong><span role="status">{error||message}</span></header>
+   <div className="fluent-card fluent-settings-group">
+    <div className="fluent-toggle-row"><div className="fluent-toggle-text"><strong>Wink без VPN</strong><p>{!direct&&manual?'Wink также выбран в исключениях приложений':'Напрямую через провайдера'}</p></div><FluentSwitch label="Wink без VPN" checked={direct} onChange={()=>update('winkDirect',!direct)}/></div>
+    <div className="fluent-toggle-row"><div className="fluent-toggle-text"><strong>Перемотка стрелками</strong><p>← → 30 секунд · удержание 1 с — 5 минут</p></div><FluentSwitch label="Перемотка стрелками" checked={enabled} onChange={()=>update('winkSeek',!enabled)}/></div>
+   </div>
+   <div className="winkGrant">{[['remote','1 · Пульт Wink','Спецвозможности'],['media','2 · Плеер Wink','Доступ к уведомлениям']].map(([key,title,desc])=><button type="button" key={key} onClick={()=>setup(key)}><b>{title}{state?.[key]?' ✓':' ↗'}</b><span>{desc}</span></button>)}</div>
+   <p>Пульт проверяет активное окно и фокус. Доступ к уведомлениям нужен для управления плеером. Viht не сохраняет нажатия и сообщения. Работает с записями, если Wink разрешает перемотку.</p>
+ </section>
+}
