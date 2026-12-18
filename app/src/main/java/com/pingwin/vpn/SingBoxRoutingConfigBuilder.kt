@@ -113,7 +113,7 @@ object SingBoxRoutingConfigBuilder {
                         "spb.ru",
                         "nalog.ru",
                         "cbr.ru",
-                        "2gis.ru"
+                        "2gis.ru",${russianAllowlistDomains.joinToString(",") { org.json.JSONObject.quote(it) }}
                       ],
                       "action": "route",
                       "outbound": "direct"
