@@ -22,8 +22,6 @@ import IosBottomNav from './components/IosBottomNav';
 import { isMobile, isAndroid } from './utils/platform';
 import { parseApiClients, fetchCabinetProfile, fetchSubscriptionClients } from './services/api';
 import { Loader2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { springs, pageVariants } from './utils/motion';
 import WinterTV, {GuestTV} from './WinterTV';
 import './App.css';
 import './liquid-glass.css';
@@ -35,9 +33,6 @@ import LiquidBackdrop, { useGlassPointer } from './components/LiquidBackdrop';
 
 export default function App() {
   const glassRef = useGlassPointer();
-  const pageMotionRef=useRef(null);
-  const preparePageMotion=useCallback(()=>{if(pageMotionRef.current)pageMotionRef.current.style.willChange='transform, opacity, filter'},[]);
-  const releasePageMotion=useCallback(()=>{if(pageMotionRef.current)pageMotionRef.current.style.willChange='auto'},[]);
 
   const [isWindowDragging, setIsWindowDragging] = useState(false);
   useEffect(() => window.electronAPI?.onWindowDragState?.(setIsWindowDragging), []);
@@ -543,7 +538,7 @@ export default function App() {
     if (window.electronAPI?.onNavigateTo) {
       unsubs.push(
         window.electronAPI.onNavigateTo((page) => {
-          setActiveTab(page);
+          setActiveTab(['home','servers','devices','profile','settings'].includes(page) ? page : 'home');
         })
       );
     }
@@ -1042,18 +1037,10 @@ export default function App() {
           />
         ) : (
           <div className="fluent-app-layout">
-            {/* Main Content Workspace with Silky Page Transitions */}
-            <main className="fluent-main-viewport">
-              <AnimatePresence initial={false} mode="sync">
+            {/* One mounted page. WebView can suspend transitions while a system dialog is open. */}
+            <main key={activeTab} className="fluent-main-viewport" data-page={activeTab}>
                 {activeTab === 'home' && (
-                  <motion.div
-                    key="page-home"
-                    className="fluent-page-motion-wrap tv-home-viewport"
-                    ref={pageMotionRef}
-                    
-                    
-                    {...pageVariants}
-                  >
+                  <div className="fluent-page-motion-wrap tv-home-viewport">
                     <MainVpnScreen accessDisabled={['disabled','mismatch'].includes(guestState)}
                       currentServer={connectionState === 'connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer}
                       connectionState={connectionState}
@@ -1062,18 +1049,11 @@ export default function App() {
                       onOpenServerSelector={() => setActiveTab('servers')}
                       lang={currentLang}
                     />
-                  </motion.div>
+                  </div>
                 )}
 
                 {activeTab === 'servers' && (
-                  <motion.div
-                    key="page-servers"
-                    className="fluent-page-motion-wrap"
-                    ref={pageMotionRef}
-                    
-                    
-                    {...pageVariants}
-                  >
+                  <div className="fluent-page-motion-wrap">
                     <ServersScreen accessDisabled={['disabled','mismatch'].includes(guestState)}
                       servers={servers}
                       currentServer={connectionState === 'connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer}
@@ -1085,36 +1065,22 @@ export default function App() {
                       refreshingPing={refreshingPing}
                       lang={currentLang}
                     />
-                  </motion.div>
+                  </div>
                 )}
 
                 {activeTab === 'devices' && (
-                  <motion.div
-                    key="page-devices"
-                    className="fluent-page-motion-wrap"
-                    ref={pageMotionRef}
-                    
-                    
-                    {...pageVariants}
-                  >
+                  <div className="fluent-page-motion-wrap">
                     {user?.is_guest ? <GuestTV user={user} server={connectionState==='connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer} state={connectionState} disabled={['disabled','mismatch'].includes(guestState)} version={appVersion} onServers={()=>setActiveTab('servers')} onProfile={()=>setActiveTab('profile')}/> : <DevicesScreen onBindingChanged={() => synchronizeKeys(true)}
                       token={token}
                       hwid={hwid}
                       limits={user?.limits}
                       lang={currentLang}
                     />}
-                  </motion.div>
+                  </div>
                 )}
 
                 {activeTab === 'profile' && (
-                  <motion.div
-                    key="page-profile"
-                    className="fluent-page-motion-wrap"
-                    ref={pageMotionRef}
-                    
-                    
-                    {...pageVariants}
-                  >
+                  <div className="fluent-page-motion-wrap">
                     {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <ProfileScreen
                       user={user}
                       hwid={hwid}
@@ -1123,27 +1089,19 @@ export default function App() {
                       onSwitchProvider={handleSwitchProvider}
                       lang={currentLang}
                     />}
-                  </motion.div>
+                  </div>
                 )}
 
                 {activeTab === 'settings' && (
-                  <motion.div
-                    key="page-settings"
-                    className="fluent-page-motion-wrap"
-                    ref={pageMotionRef}
-                    
-                    
-                    {...pageVariants}
-                  >
+                  <div className="fluent-page-motion-wrap">
                     <SettingsScreen initialCategory={focusUpdates ? 'advanced' : 'connection'}
                       settings={settings}
                       onUpdateSetting={handleUpdateSetting}
                       clientVersion={appVersion}
                       hwid={hwid}
                     />
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
             </main>
 
             {/* iOS Style Floating Island Bottom Navigation (Mobile only) */}
