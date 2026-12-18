@@ -1,0 +1,61 @@
+#root .is-android main:is([data-page=settings],[data-page=servers])>.fluent-page-motion-wrap{overflow:hidden}
+#root .is-android .ios-bottom-bar__island{width:42vw!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#root .ios-bottom-bar .tvRail{width:calc((100% - 14px)/2);transition:transform .25s ease-out!important}
+.tvStudio,.tsServers,.tvShade{font:500 2.85vh/1.23 system-ui;color:#f2faff;box-sizing:border-box}
+.tvStudio,.tsServers{height:100%;width:100%;padding:2vh 6vw;display:grid;grid-template-columns:27% 1fr;gap:2vw;grid-template-rows:minmax(0,1fr)}
+.tsRail,.tsPanel,.tvUpdate,.tsServer,body .bypass-dialog{background:linear-gradient(130deg,#133954ed,#07162bef 68%,#242047df);border:1px solid #abeaff3b;border-radius:3vh;box-shadow:inset 0 1px #ffffff12;min-width:0}
+.tsRail,.tsContent,.tsPanel,.tsWelcome{display:grid;gap:1vh;grid-auto-rows:minmax(0,1fr);padding:1.6vh}
+.tsPanel{grid-template-rows:8vh minmax(0,1fr);padding:2vh 2vw}
+.tsContent{padding:1vh 0;gap:1.25vh}
+.tsPage3,.tsPage4{grid-template-columns:repeat(2,minmax(0,1fr))}
+:is(.tsPanel,.tsServers,.tvUpdate) header,.tsVersion{display:flex;align-items:center;gap:1vw;font-size:3.7vh;font-weight:700}
+:is(.tsPanel,.tsServers,.tvUpdate) header>:nth-child(3),.tsPanel header small,.tvUpdate header button:last-child{margin-left:auto}
+:is(.tvStudio,.tsServers,.tvUpdate) small{display:block;color:#b6cee1;font-size:2.24vh;font-weight:450}
+:is(.tvStudio,.tsServers,.tvUpdate) svg:not(.country-flag-svg){width:3.6vh;height:3.6vh;color:#8ef6e6;flex-shrink:0}
+body :is(.tvStudio,.tsServers,.tvUpdate) button,body .bypass-dialog button{
+ box-sizing:border-box;cursor:pointer;min-width:0;min-height:0;display:flex;align-items:center;gap:1vw;text-align:left;color:inherit;font:600 2.8vh/1.16 system-ui;padding:.45vh 1.25vw;background-color:#c4eaff0b;border:1px solid #cfeaff18;border-radius:1.9vh;transform:none!important;transition:background-color .16s,border-color .16s!important}
+body :is(.tvStudio,.tsServers,.tvUpdate,.bypass-dialog) button:focus{outline:.36vh solid #b5fff3!important;outline-offset:1px;background-color:#83dfff2b}
+body .tvStudio .tsNav{background:transparent;border-color:transparent}
+body .tvStudio .tsNav.active,body .tsServer[aria-pressed=true]{background:linear-gradient(110deg,#258d92a8,#17667559);border-color:#72ffdb88;color:#c5fff1}
+.tsRow>span{flex:1}
+.tsRow>i:first-child{width:2.7vh;height:2.7vh;border-radius:50%}
+.tsSwitch{width:7vh;height:3.8vh;border-radius:5vh;background:#536781;display:flex;align-items:center}
+.tsSwitch:before{content:'';margin-left:.5vh;width:2.8vh;height:2.8vh;border-radius:100%;background:white;transition:transform .2s ease-out!important}
+[aria-checked=true] .tsSwitch{background:#1eb39c}
+[aria-checked=true] .tsSwitch:before{transform:translateX(3.2vh)}
+.tvShade{position:fixed;inset:0;display:grid;place-items:center;background:#010919de;z-index:2147483600}
+.tvUpdate{width:56vw;padding:4vh 3vw;box-sizing:border-box;background-color:#081626}
+.tvUpdate header{color:#97fbe0;font-size:3vh}
+body .tvUpdate header button,body .tsServers header button{height:7vh;width:auto;position:static}
+.tvUpdate h2{font-size:4.2vh;margin:4vh 0 2vh}
+.tvUpdate p{font-size:2.7vh;color:#d2e7fb;overflow-wrap:anywhere;white-space:pre-wrap}
+.tvUpdate .tsText{height:35vh}
+.tvUpdate.tsWelcome{width:66vw;height:83vh;gap:1.6vh}
+body :is(.tvUpdate,.tsContent) .tsPrimary{background:linear-gradient(110deg,#84ffdf,#a3d8ff);color:#082134;justify-content:center;height:9vh;width:100%}
+body :is(.tvUpdate,.tsContent) .tsPrimary svg{color:#082134}
+.tsBar{height:1.6vh;background:#ffffff1a;overflow:hidden;border-radius:1vh}
+.tsBar i{display:block;height:100%;background:linear-gradient(90deg,#7baeff,#72ffdb);transition:width .5s linear}
+.tsServers{grid-template-columns:1fr;grid-template-rows:9vh minmax(0,1fr);gap:2vh}
+.tsGrid{display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:2vh 1.6vw}
+body .tsGrid .tsServer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr auto;gap:2vh 1.6vw;padding:3vh 2vw;border-radius:3vh}
+.tsServer strong{font-size:3.75vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsServer small{grid-column:1/3;color:#92ffe0}
+.tsServer span{display:flex;align-items:center;gap:.55vw;grid-column:3;white-space:nowrap}
+.tsServer .orange{color:#ffbd92}.tsServer .green{color:#8ffadc}
+#root .is-android .tv-home-server{background:none!important;border-color:transparent!important;box-shadow:none!important}
+#root .is-android :is(.tv-home-server,.tsServer) .country-flag-svg{width:8vh;height:auto;border-radius:0!important;transform-origin:left center;box-shadow:none!important}
+.country-flag-svg rect[stroke]{display:none}
+body .bypass-dialog{height:89vh;max-height:89vh;width:85vw}
+body .bypass-dialog .bypass-form[data-tv-scroll]{overflow:visible;gap:1vh 2vw;padding:1vh 2vw}
+body .bypass-form[data-tv-scroll] :is(button,input,h3){font-size:2.45vh;min-height:0;height:6.7vh;margin:.45vh 0;padding:.6vh}
+body .bypass-dialog :is(header,footer){padding:1vh 2vw;min-height:9vh}
+@keyframes frostIn{from{opacity:.55;transform:translate3d(0,1vh,0)}to{opacity:1;transform:none}}
+@keyframes frostPulse{to{opacity:.45}}
+@keyframes frostWave{from{transform:perspective(28vh) rotateY(-12deg) skewY(-3deg)}to{transform:perspective(28vh) rotateY(12deg) skewY(3deg)}}
+@media(prefers-reduced-motion:no-preference){
+#root .is-android :is(.tsContent,.tsGrid,.tvStudio,.tsServers),.tvUpdate{animation:frostIn .21s ease-out both!important}
+#root .is-android :is(.tv-home-server,.tsServer) .country-flag-svg{animation:frostWave 1.85s ease-in-out infinite alternate!important}
+#root .is-android .tsServers [aria-busy=true] svg,.tsBar.pulse{animation:frostPulse .65s ease-in-out infinite alternate!important}
+.tsBar.pulse i{width:100%!important}
+#root .winterTV i:nth-of-type(3n){display:none}
+}

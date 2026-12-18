@@ -13,7 +13,7 @@ import MainVpnScreen from './components/MainVpnScreen';
 import ServersScreen from './components/ServersScreen';
 import DevicesScreen, {prefetchDevices} from './components/DevicesScreen';
 import ProfileScreen from './components/ProfileScreen';
-import SettingsScreen from './components/SettingsScreen';
+import SettingsScreen,{WelcomeAccess} from './components/SettingsScreen';
 import LoginScreen from './components/LoginScreen';
 import NoSubscriptionScreen from './components/NoSubscriptionScreen';
 import IosNotificationBanner from './components/IosNotificationBanner';
@@ -910,7 +910,7 @@ export default function App() {
     window.electronAPI?.setDesktopPreferences?.({ minimizeToTray: settingsRef.current.minimizeToTray !== false, notifyUpdate: settingsRef.current.notifyUpdate !== false, notifyNews:settingsRef.current.notifyNews!==false, autoReconnect:settingsRef.current.autoReconnect!==false }).catch(() => {});
     return window.electronAPI?.onUpdateAvailable?.(release => {
       setAvailableUpdate(release);
-      if (settingsRef.current.notifyUpdate !== false) showToast('Доступна версия ' + release.version + '. Скачать можно в панели сверху.', 'info');
+      if (settingsRef.current.notifyUpdate !== false) showToast('Доступна версия ' + release.version + '. Откройте настройки → Обновления.', 'info');
     });
   }, []);
 
@@ -1008,7 +1008,7 @@ export default function App() {
       {token&&user&&<AppAnnouncements key={'news:'+String(user.id||user.telegram_id||user.yandex_email)} accountId={String(user.id||user.telegram_id||user.yandex_email)} enabled={settings.notifyNews!==false} onUnreadChange={setNewsUnread}/>}
       {token && user && !user.is_guest && <SubscriptionBilling key={String(user.id || user.telegram_id || user.yandex_email || token)} token={token} accountId={String(user.id || user.telegram_id || user.yandex_email || 'current')} onPaid={() => setProfileRetry(n => n + 1)} />}
       {token && user && !user.is_guest && <SubscriptionBilling product="slots" key={'slots:' + String(user.id || user.telegram_id || user.yandex_email || token)} token={token} accountId={String(user.id || user.telegram_id || user.yandex_email || 'current')} onPaid={() => setProfileRetry(n => n + 1)} />}
-      <UpdateBanner release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>
+      <WelcomeAccess/><UpdateBanner release={availableUpdate} onDismiss={()=>setAvailableUpdate(null)}/>
       <ForeignVpnModal
         detection={foreignVpnWarning}
         onClose={() => setForeignVpnWarning(null)}
@@ -1094,7 +1094,7 @@ export default function App() {
 
                 {activeTab === 'settings' && (
                   <div className="fluent-page-motion-wrap">
-                    <SettingsScreen initialCategory={focusUpdates ? 'advanced' : 'connection'}
+                    <SettingsScreen logout={handleLogout} initialCategory={focusUpdates ? 'advanced' : 'connection'}
                       settings={settings}
                       onUpdateSetting={handleUpdateSetting}
                       clientVersion={appVersion}

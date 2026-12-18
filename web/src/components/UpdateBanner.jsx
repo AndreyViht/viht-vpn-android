@@ -1,20 +1,106 @@
-import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Download,RefreshCw,X,Check,Loader2} from 'lucide-react';
-import {motion,useAnimation,useDragControls,useMotionValue,useTransform,useReducedMotion} from 'framer-motion';
-import './UpdateBanner.css';
+import React,{useEffect,useRef,useState} from 'react'
+import {createPortal} from 'react-dom'
+import {Download,ShieldCheck,X} from 'lucide-react'
+
+const api=window.electronAPI
+const labels={check:'Проверяем версию',current:'Установлена последняя версия',offer:'Новое обновление',start:'Подготовка загрузки',download:'Загрузка APK',verify:'Проверка APK',ready:'Готово к установке',install:'Запускаем установщик',permission:'Разрешите установку Viht',opened:'Подтвердите установку в Android',error:'Обновление прервано'}
+const busy=['start','check','install','download','verify']
 export default function UpdateBanner({release,onDismiss}){
- const [info,setInfo]=useState(release),[phase,setPhase]=useState('available'),[progress,setProgress]=useState(null),[error,setError]=useState(''),[hidden,setHidden]=useState('');
- const controls=useAnimation(),dragControls=useDragControls(),x=useMotionValue(0),reducedMotion=useReducedMotion();
- const opacity=useTransform(x,[-320,0,320],[0.15,1,0.15]),dismissing=useRef(false);
- const resetSwipe=()=>{controls.stop();x.set(0);dismissing.current=false;};
- async function dismiss(direction=1){if(dismissing.current)return;dismissing.current=true;const version=infoRef.current?.version;await controls.start({x:direction*(window.innerWidth+40),transition:{duration:reducedMotion?0:.2,ease:"easeOut"}});if(infoRef.current?.version!==version)return;setHidden(version);onDismiss?.();}
- const infoRef=useRef(info),installing=useRef(false),busy=useRef(false);infoRef.current=info;
- const refresh=useCallback(async()=>{if(busy.current)return;busy.current=true;try{const state=await window.electronAPI?.getUpdateStatus?.();if(!state)return;if(state.available)setInfo(state.available);if(state.progress)setProgress(state.progress);if(!installing.current){if(state.downloadedVersion){setPhase('ready');setError('')}else if(state.downloading){setPhase('downloading');setError('')}else if(state.error){setPhase('error');setError(state.error)}else setPhase('available')}}catch(e){setError(e.message)}finally{busy.current=false}},[]);
- useEffect(()=>{if(release){resetSwipe();setInfo(release);setHidden('');void refresh()}},[release,refresh]);
- useEffect(()=>{void refresh();const timer=setInterval(()=>{if(!(document.hidden || window.__vihtUiBackground === true))void refresh()},1500);const off=window.electronAPI?.onAppResumed?.(()=>{installing.current=false;void refresh()});const open=()=>{resetSwipe();setHidden('');void refresh()};window.addEventListener('viht-show-update',open);return()=>{clearInterval(timer);off?.();window.removeEventListener('viht-show-update',open)}},[refresh]);
- async function download(){setHidden('');setError('');setPhase('downloading');try{const r=await window.electronAPI.downloadUpdate({...infoRef.current,restart:phase==='error'});if(!r?.ok)throw Error(r?.error||'Не удалось начать загрузку');await refresh()}catch(e){setPhase('error');setError(e.message)}}
- async function install(){if(installing.current)return;installing.current=true;setError('');setPhase('installing');try{const r=await window.electronAPI.applyUpdateAndRestart(infoRef.current);if(r?.needsPermission){setError(r.error);setPhase('permission');return}if(!r?.ok)throw Error(r?.error||'Не удалось открыть установщик');setError('Подтвердите обновление в системном окне Android.')}catch(e){installing.current=false;setPhase('error');setError(e.message)}finally{installing.current=false}}
- if(!info||hidden===info.version)return null;
- const downloading=phase==='downloading',ready=['ready','permission'].includes(phase),percent=Math.max(0,Math.min(100,Number(progress?.percent)||0));
- return <motion.section drag="x" dragListener={false} dragControls={dragControls} dragMomentum={false} animate={controls} style={{x,opacity,touchAction:"pan-y"}} onPointerDown={event=>{if(!dismissing.current&&!event.target.closest("button,a,input"))dragControls.start(event)}} onDragEnd={(_,gesture)=>{if(dismissing.current)return;const threshold=Math.min(100,window.innerWidth*.24);if(Math.abs(gesture.offset.x)>threshold||(Math.abs(gesture.offset.x)>20&&Math.abs(gesture.velocity.x)>650))void dismiss(Math.sign(gesture.offset.x));else void controls.start({x:0,transition:{type:"spring",stiffness:450,damping:35}})}} className="viht-update-banner" aria-label="Обновление Viht VPN" aria-live="polite"><div className="viht-update-banner__head"><span className="viht-update-banner__icon">{downloading||phase==='installing'?<Loader2 size={17} className="spinning"/>:ready?<Check size={17}/>:<Download size={17}/>}</span><div className="viht-update-banner__copy"><strong>{downloading?'Скачивание обновления':ready?'Обновление готово':phase==='installing'?'Установка обновления':'Доступно обновление'} <span>{info.version}</span></strong><small>{downloading?(progress?.downloadedMb||'0')+' / '+(progress?.totalMb||info.sizeFormatted||'—')+' МБ · '+percent+'%':ready?'Можно установить без входа в аккаунт':phase==='installing'?'Открываем системный установщик':'Новая версия Viht VPN'}</small></div>{!downloading&&phase!=='installing'&&<button className="viht-update-banner__action" onClick={ready?install:download}>{ready?'Установить':phase==='error'?'Повторить':'Скачать'}</button>}{<button className="viht-update-banner__close" aria-label="Скрыть уведомление об обновлении" onClick={()=>void dismiss(1)}><X size={15}/></button>}</div>{downloading&&<div className="viht-update-banner__track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{transform:'scaleX('+percent/100+')'}}/></div>}{error&&<p className={phase==='error'?'is-error':''}>{error}</p>}{phase==='error'&&info.downloadUrl&&<button className="viht-update-banner__manual" onClick={()=>window.electronAPI.openExternal(info.downloadUrl)}>Скачать APK вручную</button>}</motion.section>;
+ const ref=useRef({phase:'idle',open:false}),[,render]=useState(0)
+ const s=ref.current
+ function patch(values){Object.assign(s,values);render(n=>n+1)}
+ function fail(e){patch({phase:'error',auto:false,error:e?.message||e?.error||'Не удалось получить ответ Android',open:true})}
+ async function install(){
+   if(s.phase==='install')return
+   s.returned=false
+   if(document.hidden||window.__vihtUiBackground){patch({phase:'ready'});return}
+   patch({phase:'install',auto:false,open:true})
+   try{
+    const r=await api.applyUpdateAndRestart(s.info)
+    if(r?.needsPermission){patch({phase:'permission'});if(s.returned)resume()}
+    else if(r?.ok)patch({phase:'opened'})
+    else fail(r)
+   }catch(e){fail(e)}
+ }
+ function ready(){
+   patch({phase:'ready',pct:100})
+   if(s.auto)install()
+ }
+ async function poll(){
+   if(s.polling||!['download','verify'].includes(s.phase))return
+   s.polling=true
+   try{
+    const r=await api.getUpdateStatus()
+    if(r.ok===false||r.error)throw Error(r.error||'Ошибка загрузки')
+    if(r.downloadedVersion===s.info.version)return ready()
+    if(!r.downloading)throw Error('Загрузка остановлена. Повторите попытку.')
+    const pct=Math.min(100,Number(r.progress?.percent)||0)
+    if(s.bytes!==r.progress?.downloadedMb){s.bytes=r.progress?.downloadedMb;s.changed=Date.now()}
+    if(Date.now()-s.changed>120000)throw Error('Нет прогресса более двух минут')
+    patch({pct,phase:pct>=100?'verify':'download'})
+   }catch(e){fail(e)}finally{s.polling=false}
+ }
+ async function download(){
+   const restart=s.phase==='error'
+   patch({phase:'start',auto:true,pct:0,bytes:null,changed:Date.now()})
+   try{
+    const r=await api.downloadUpdate({...s.info,restart})
+    if(!r?.ok)return fail(r)
+    if(r.ready)return ready()
+    patch({phase:'download'});poll()
+   }catch(e){fail(e)}
+ }
+ async function check(){
+   patch({phase:'check',info:null,open:true,auto:false})
+   try{
+    const r=await api.checkForUpdates()
+    if(!r?.ok)return fail(r)
+    const info=r.releaseInfo
+    if(info?.version&&Array.isArray(info.changelog))try{
+     const key='viht-release-history',old=JSON.parse(localStorage.getItem(key)||'[]')
+     localStorage.setItem(key,JSON.stringify([info,...old.filter(i=>i.version!==info.version)].slice(0,20)))
+    }catch{}
+    patch({info,phase:r.hasUpdate?'offer':'current'})
+   }catch(e){fail(e)}
+ }
+ async function resume(){
+   if(document.hidden||window.__vihtUiBackground)return
+   if(s.phase==='install'){s.returned=true;return}
+   if(s.phase==='opened'){patch({phase:'ready'});return}
+   if(s.phase==='ready'&&s.auto)return install()
+   if(s.phase==='permission'){
+     try{const r=await api.getUpdateStatus();if(s.phase==='permission'&&r.canInstall)install()}catch(e){fail(e)}
+   }
+ }
+ useEffect(()=>{
+   if(release?.version&&['idle','current','offer'].includes(s.phase))patch({info:release,phase:'offer'})
+ },[release])
+ useEffect(()=>{
+   function show(){
+    if(busy.includes(s.phase)||['ready','permission','opened'].includes(s.phase))patch({open:true})
+    else check()
+   }
+   window.addEventListener('viht-show-update',show)
+   const off=api?.onAppResumed?.(resume)
+   const timer=setInterval(poll,750)
+   api?.getUpdateStatus?.().then(r=>{
+    if(s.phase!=='idle'||!r?.available)return
+    patch({info:r.available,phase:r.downloadedVersion===r.available.version?'ready':r.downloading?'download':'offer',changed:Date.now()})
+   }).catch(()=>{})
+   return ()=>{clearInterval(timer);off?.();window.removeEventListener('viht-show-update',show)}
+ },[])
+ const {phase,info,open,pct}=s
+ useEffect(()=>{if(open)document.querySelector('.tvUpdate .tsPrimary,.tvUpdate .tsClose')?.focus()},[open,phase])
+ if(!open)return null
+ const loading=busy.includes(phase)
+ const close=()=>{patch({open:false});onDismiss()}
+ const action=phase==='current'?close:['ready','permission','opened'].includes(phase)?()=>{s.returned=false;install()}:info?download:check
+ const hint=phase==='error'?s.error:phase==='permission'?'Разрешите Viht устанавливать приложения и вернитесь назад.':phase==='download'?s.bytes+' МБ · '+pct+'%':phase==='verify'?'100% · Проверяем подпись и целостность':phase==='opened'?'Если окно закрыто, запустите установку снова.':phase==='offer'?(info.sizeFormatted||'APK')+' · После загрузки откроется установщик Android.':phase==='ready'?'APK проверен. Подтвердите установку на телевизоре.':''
+ return createPortal(<div className="tvShade"><section className="tvUpdate" role="dialog" aria-modal="true" aria-label="Обновление Viht">
+ <header><Download/> Viht TV {info?.version}<button className="fluent-modal-close tsClose" aria-label="Закрыть" onClick={close}><X/></button></header>
+ <h2 aria-live="polite">{labels[phase]}</h2>
+ {loading&&<div className={'tsBar '+(['download','verify'].includes(phase)?'':'pulse')}><i style={{width:(pct||0)+'%'}}/></div>}
+ <p>{hint}</p>
+ {!loading&&<button className="tsPrimary" onClick={action}><ShieldCheck/>{phase==='current'?'Готово':phase==='offer'?'Скачать и установить':phase==='permission'?'Продолжить':phase==='error'?'Повторить':'Установить'}</button>}
+ </section></div>,document.body)
 }

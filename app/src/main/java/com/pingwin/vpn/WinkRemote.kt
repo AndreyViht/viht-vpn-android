@@ -25,6 +25,9 @@ class WinkRemote : AccessibilityService() {
         const val APP = "ru.rt.video.app.tv"
         @Volatile var running = false
         @Volatile var status = "idle"
+        fun allowed(c:Context):Boolean =
+            android.provider.Settings.Secure.getString(c.contentResolver,android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                ?.split(':')?.any { ComponentName.unflattenFromString(it)==ComponentName(c,WinkRemote::class.java) } == true
         fun access(c: Context) = ComponentName(c,WinkMediaAccess::class.java)
         fun mediaAllowed(c: Context): Boolean = if (android.os.Build.VERSION.SDK_INT >= 27)
             c.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(access(c))
@@ -36,7 +39,15 @@ class WinkRemote : AccessibilityService() {
     private var source:Pair<android.media.session.MediaSession.Token,String>?=null
     private var downTime=0L
     private val hold=Runnable { seek(true) }
-    override fun onServiceConnected(){ running=true }
+    override fun onServiceConnected(){
+        super.onServiceConnected()
+        running=true
+    }
+    override fun onUnbind(intent:android.content.Intent?):Boolean {
+        running=false
+        reset()
+        return super.onUnbind(intent)
+    }
     override fun onDestroy(){ reset(); running=false; super.onDestroy() }
     override fun onInterrupt(){ reset() }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -45,6 +56,7 @@ class WinkRemote : AccessibilityService() {
     private fun reset(){ handler.removeCallbacks(hold); steps.clear(); source=null }
     private data class Player(val controller: MediaController,val position:Long,val duration:Long,val id:Pair<android.media.session.MediaSession.Token,String>)
     private fun player():Player? {
+        if(!getSystemService(android.os.UserManager::class.java).isUserUnlocked)return null
         val raw=getSharedPreferences("viht_ui_settings",MODE_PRIVATE).getString("vpnSettings","{}")
         if(!JSONObject(raw?:"{}").optBoolean("winkSeek",true))return null
         if(!mediaAllowed(this))return null

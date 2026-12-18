@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
                 if (!isTrustedPage) { moveTaskToBack(true); return }
                 webView.evaluateJavascript("""
                     (function(){var d=document.querySelector('dialog[open]');if(d){d.close();return true;}
-                    var overlays=document.querySelectorAll('.billing-shade,.fluent-modal-overlay,.invite-overlay');
+                    var overlays=document.querySelectorAll('.tvShade,.billing-shade,.fluent-modal-overlay,.invite-overlay');
                     var e=new CustomEvent('viht-back',{cancelable:true,detail:{modal:overlays.length>0}});
                     if(!window.dispatchEvent(e))return true;
                     if(overlays.length){var o=overlays[overlays.length-1];var close=o.querySelector('.fluent-modal-close,.billing-close,.invite-close');(close||o).click();return true;}

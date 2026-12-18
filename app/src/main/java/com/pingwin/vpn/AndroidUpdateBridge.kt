@@ -45,7 +45,7 @@ class AndroidUpdateBridge(private val activity: MainActivity, private val progre
             else -> null }
         val snapshot=JSONObject().put("percent",state?.progress ?: 0).put("downloadedMb","%.1f".format((state?.downloadedBytes ?: 0).coerceAtLeast(0)/1048576.0))
             .put("totalMb","%.1f".format((state?.totalBytes ?: release?.apkSizeBytes ?: 0).coerceAtLeast(0)/1048576.0)).put("speedMb","0.0")
-        return JSONObject().put("available",release?.let(::describe) ?: JSONObject.NULL).put("downloadedVersion",if(ready)release?.version else JSONObject.NULL)
+        return JSONObject().put("canInstall",UpdateInstaller.canInstallPackages(activity)).put("available",release?.let(::describe) ?: JSONObject.NULL).put("downloadedVersion",if(ready)release?.version else JSONObject.NULL)
             .put("downloading",downloading).put("progress",snapshot).put("error",error ?: JSONObject.NULL)
     }
     suspend fun download(request: JSONObject): JSONObject = downloadLock.withLock {
@@ -63,7 +63,7 @@ class AndroidUpdateBridge(private val activity: MainActivity, private val progre
         CoroutineScope(Dispatchers.Main.immediate).launch {
             repeat(1200) {
                 delay(500)
-                val s = status()
+                val s = withContext(Dispatchers.IO) { status() }
                 progress(s.optJSONObject("progress") ?: JSONObject())
                 if (!s.optBoolean("downloading")) return@launch
             }

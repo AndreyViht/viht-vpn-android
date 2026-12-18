@@ -36,7 +36,7 @@ export default function MainVpnScreen({
         </button>
         <button type="button" className="tv-home-server" onClick={onOpenServerSelector}>
           {currentServer && <CountryFlag country={getServerCountry(currentServer)} />}
-          <span><small>{lang==='en'?'Server':'Сервер'}</small>{currentServer?.name || (lang === 'en' ? 'Choose a server' : 'Выбрать сервер')}</span>
+          <span><small>{lang==='en'?'Server':'Сервер'}</small>{currentServer?.name?.replace(/[\uD83C][\uDDE6-\uDDFF]|\uFE0F/g,'').trim().replace(/^(DE|NL|SE|RU|EU)\s+/i,'') || (lang === 'en' ? 'Choose a server' : 'Выбрать сервер')}</span>
           <ChevronRight size={19} aria-hidden="true" />
         </button>
       </div>

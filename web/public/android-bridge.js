@@ -50,7 +50,7 @@
     onAnnouncementOpen: callback => subscribe('announcement-open',callback),
     getUiSnapshot: () => call('getUiSnapshot'), cacheUiSnapshot: value => call('cacheUiSnapshot',[value]),
     getInstalledApps: () => call('getInstalledApps'), getVpnNotificationSettings: () => call('getVpnNotificationSettings'), getVpnEngineInfo: () => call('getVpnEngineInfo'),
-    winkState: () => call('winkState'), winkSetup: key => call('winkSetup',[key]),
+    installPermission:()=>call('installPermission'), winkState: () => call('winkState'), winkSetup: key => call('winkSetup',[key]),
     openVpnNotificationSettings: () => call('openVpnNotificationSettings'), onAppResumed: callback => subscribe('app-resumed',callback),
     getSystemInfo: () => call('getSystemInfo'), getAppVersion: () => call('getAppVersion'),
     getOwnerSession: options => call('getOwnerSession', [options || {}]),
@@ -71,8 +71,8 @@
     onQuickConnect: callback => subscribe('quick-connect', callback), onOpenUpdates: callback => subscribe('open-updates', callback),
     openBatterySettings: () => call('openBatterySettings'),
     openVpnSettings: () => call('openVpnSettings'), openNotificationSettings: () => call('openNotificationSettings'),
-    checkForUpdates: () => call('checkForUpdates'), getUpdateStatus: () => call('getUpdateStatus'),
-    downloadUpdate: release => call('downloadUpdate', [release], 310000), applyUpdateAndRestart: release => call('applyUpdateAndRestart', [release]),
+    checkForUpdates: () => call('checkForUpdates'), getUpdateStatus: () => call('getUpdateStatus',[],120000),
+    downloadUpdate: release => call('downloadUpdate', [release], 310000), applyUpdateAndRestart: release => call('applyUpdateAndRestart', [release],120000),
     onUpdateAvailable: callback => subscribe('update-available', callback), onUpdateProgress: callback => subscribe('update-progress', callback),
   });
   window.addEventListener('pagehide', () => {

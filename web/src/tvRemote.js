@@ -42,7 +42,7 @@ function center(element) {
 
 function initialFocus(items) {
   return items.find(element => element.matches('[data-tv-digit], .tv-home-power, .login-actions button'))
-    || items.find(element => element.matches('.fluent-server-row--selected,.fluent-settings-tab-btn.active,.invite-primary'))
+    || items.find(element => element.matches('.tsServer[aria-pressed=true],.tsNav.active,.invite-primary'))
     || items.find(element => element.closest('.fluent-main-viewport'))
     || items[0];
 }

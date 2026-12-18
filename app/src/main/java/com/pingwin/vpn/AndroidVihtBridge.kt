@@ -85,7 +85,10 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                             put(JSONObject().put("packageName", app.packageName).put("label", app.label))
                         }
                     }
-                    "winkState" -> ok().put("remote",WinkRemote.running).put("media",WinkRemote.mediaAllowed(activity))
+                    "installPermission" -> { withContext(Dispatchers.Main){ UpdateInstaller.openInstallPermission(activity) };ok() }
+                    "winkState" -> ok().put("allowed", WinkRemote.allowed(activity))
+                        .put("install",UpdateInstaller.canInstallPackages(activity))
+                        .put("notifications",activity.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()).put("remote",WinkRemote.running).put("media",WinkRemote.mediaAllowed(activity))
                         .put("installed",runCatching { activity.packageManager.getApplicationInfo(WinkRemote.APP,0).enabled }.getOrDefault(false))
                         .put("status",WinkRemote.status)
                     "winkSetup" -> {

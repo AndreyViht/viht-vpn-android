@@ -11,18 +11,16 @@ import { t } from '../utils/i18n';
 import { springs } from '../utils/motion';
 
 function IosBottomNav({
-  activeTab,
+  activeTab: route,
   onTabChange,
   lang = 'ru',
 }) {
+  const activeTab=route==='settings'?'settings':'home';
   const buttons = useRef([]);
   const gesture = useRef(null);
   const island = useRef(null);
   const tabs = [
     { id: 'home', label: t('nav_home', lang), icon: Shield },
-    { id: 'servers', label: t('nav_servers', lang), icon: Globe },
-    { id: 'devices', label: t('nav_devices', lang), icon: Smartphone },
-    { id: 'profile', label: t('nav_profile', lang), icon: User },
     { id: 'settings', label: t('nav_settings', lang), icon: Settings },
   ];
 
