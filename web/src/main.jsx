@@ -3,6 +3,7 @@ import './tvRemote';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './snowTV.css';
 import ErrorBoundary from './components/ErrorBoundary';
 import { LayoutGroup, MotionConfig } from 'framer-motion';
 import { springs } from './utils/motion';

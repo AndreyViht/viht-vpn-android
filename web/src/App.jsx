@@ -24,6 +24,7 @@ import { parseApiClients, fetchCabinetProfile, fetchSubscriptionClients } from '
 import { Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { springs, pageVariants } from './utils/motion';
+import WinterTV, {GuestTV} from './WinterTV';
 import './App.css';
 import './liquid-glass.css';
 import './android.css';
@@ -1003,6 +1004,7 @@ export default function App() {
       <LiquidBackdrop />
 
       {/* Native Windows 11 TitleBar */}
+      <WinterTV/>
       <TitleBar title="Viht" isConnected={connectionState === 'connected'} user={user} onOpenHelp={handleOpenHelp} onOpenNews={()=>window.dispatchEvent(new Event('viht-open-news'))} newsUnread={newsUnread} minimizeToTray={settings.minimizeToTray !== false} />
       <OwnerPairConfirmation onOpen={()=>setActiveTab('devices')} onAdded={()=>window.dispatchEvent(new Event('viht-devices-refresh'))}/>
       <IosDeviceAccess allowOpen={false} copyLink={link=>window.electronAPI.copyText(link)} enabled={!!token&&!!user&&!user.is_guest} request={(action,body)=>iosCabinetRequest(token,action,body)} qrForLink={async link=>{const r=await window.electronAPI.inviteQr(link);if(!r.ok)throw Error(r.error);return r.dataUrl}} onChanged={()=>window.dispatchEvent(new Event("viht-devices-refresh"))}/>
@@ -1095,7 +1097,7 @@ export default function App() {
                     
                     {...pageVariants}
                   >
-                    {user?.is_guest ? <GuestMembership user={user} onLogout={handleLogout}/> : <DevicesScreen onBindingChanged={() => synchronizeKeys(true)}
+                    {user?.is_guest ? <GuestTV user={user} server={connectionState==='connected' && nativeServerName ? {...currentServer,name:nativeServerName} : currentServer} state={connectionState} disabled={['disabled','mismatch'].includes(guestState)} version={appVersion} onServers={()=>setActiveTab('servers')} onProfile={()=>setActiveTab('profile')}/> : <DevicesScreen onBindingChanged={() => synchronizeKeys(true)}
                       token={token}
                       hwid={hwid}
                       limits={user?.limits}

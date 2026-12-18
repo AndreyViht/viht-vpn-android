@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Power } from 'lucide-react';
+import { ChevronRight, Power, ShieldCheck, LoaderCircle, RotateCw } from 'lucide-react';
 import CountryFlag from './CountryFlag';
 import { SessionTimer } from './LiveVpnValues';
 import { getServerCountry } from '../services/servers';
@@ -18,8 +18,9 @@ export default function MainVpnScreen({
   const busy = connectionState === 'connecting' || connectionState === 'disconnecting';
   const status = labels[lang] || labels.ru;
   return (
-    <section className="tv-home" aria-label="VPN">
+    <section className="tv-home" data-link={connectionState} aria-label="VPN">
       <div className="tv-home-status">
+        <div className="tvKicker"><i/>{lang==='en'?'Connection':'Соединение'}</div>
         <h1 role="status">{status[connectionState] || status.disconnected}</h1>
         <div className="tv-home-session">
           {connected && <>{t('session_label', lang)} <strong><SessionTimer connectedAt={connectedAt} /></strong></>}
@@ -28,12 +29,14 @@ export default function MainVpnScreen({
       {accessDisabled && <p className="tv-home-notice" role="alert">Доступ отключён владельцем подписки.</p>}
       <div className="tv-home-actions">
         <button type="button" className="tv-home-power" disabled={busy || (!connected && (!currentServer || accessDisabled))} onClick={onToggleConnection}>
-          <Power size={22} aria-hidden="true" />
-          {t(connected ? 'btn_disconnect' : 'btn_connect', lang)}
+          <span className="tvOrbit" aria-hidden="true" />
+          {busy ? <LoaderCircle className="tvSpinner"/> : connected ? <ShieldCheck/> : connectionState==='error'? <RotateCw/> : <Power/>}
+          <span>{busy ? status[connectionState] :
+          t(connected ? 'btn_disconnect' : 'btn_connect', lang)}</span>
         </button>
         <button type="button" className="tv-home-server" onClick={onOpenServerSelector}>
           {currentServer && <CountryFlag country={getServerCountry(currentServer)} />}
-          <span>{currentServer?.name || (lang === 'en' ? 'Choose a server' : 'Выбрать сервер')}</span>
+          <span><small>{lang==='en'?'Server':'Сервер'}</small>{currentServer?.name || (lang === 'en' ? 'Choose a server' : 'Выбрать сервер')}</span>
           <ChevronRight size={19} aria-hidden="true" />
         </button>
       </div>

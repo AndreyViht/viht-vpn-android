@@ -14,7 +14,7 @@ export default function LoginScreen({ removalNotice = false, onDismissRemoval })
       <div className="login-screen__header">
         <div className="login-logo-wrap"><Shield className="login-logo-icon" size={36} /></div>
         <h1 className="login-title">Viht VPN TV</h1>
-        <p className="login-subtitle">Создайте код в Viht на телефоне или компьютере в разделе «Добавить клиента».</p>
+        <p className="login-subtitle">На телефоне или компьютере откройте «Устройства» в Viht и создайте код подписки. Введите его на телевизоре.</p>
       </div>
       <div className="login-actions"><JoinInviteButton /></div>
     </div>

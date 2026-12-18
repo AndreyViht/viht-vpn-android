@@ -42,6 +42,8 @@ function center(element) {
 
 function initialFocus(items) {
   return items.find(element => element.matches('[data-tv-digit], .tv-home-power, .login-actions button'))
+    || items.find(element => element.matches('.fluent-server-row--selected,.fluent-settings-tab-btn.active,.invite-primary'))
+    || items.find(element => element.closest('.fluent-main-viewport'))
     || items[0];
 }
 
@@ -68,6 +70,10 @@ window.vihtTvRemoteKey = (key, repeat) => {
 
 document.addEventListener('keydown', event => {
   const direction = directions[event.key];
+  if (event.key === 'ArrowUp' && document.activeElement.closest('.ios-bottom-bar') && !document.querySelector(dialogSelector)) {
+    const target = initialFocus(controls().filter(el => el.closest('.fluent-main-viewport')));
+    if (target) { event.preventDefault(); event.stopPropagation(); focus(target); return; }
+  }
   const items = controls();
   const active = document.activeElement;
   if (/^\d$/.test(event.key)) {

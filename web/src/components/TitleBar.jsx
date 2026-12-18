@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, X, Shield, HelpCircle, Bell } from 'lucide-react';
+import { Minus, X, Snowflake, HelpCircle, Bell } from 'lucide-react';
 import SocialIcon from './SocialIcon';
 import { isMobile } from '../utils/platform';
 
@@ -130,7 +130,7 @@ function TitleBar({ title = "Viht", isConnected = false, user = null, onOpenHelp
       <div className="titlebar-drag-region">
         <div className="titlebar-brand">
           <div className={`titlebar-icon-wrap ${isConnected ? 'connected' : ''}`}>
-            <Shield className="titlebar-icon" size={14} />
+            <Snowflake className="titlebar-icon" size={24} />
           </div>
           <span className="titlebar-title">{title}</span>
           {!isMobile && <span className="titlebar-badge">Desktop</span>}
