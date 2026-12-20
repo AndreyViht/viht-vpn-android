@@ -803,7 +803,7 @@ export default function App() {
   handleToggleConnectionRef.current = handleToggleConnection;
 
   // Every sync replaces the complete list, including an empty subscription.
-  const synchronizeKeys = useCallback(async (silent = false) => {
+  const synchronizeKeys = useCallback(async (silent = false, reportFailure) => {
     if (!token) {
       if (!silent) showToast('Войдите в аккаунт для синхронизации', 'error');
       return null;
@@ -841,6 +841,7 @@ export default function App() {
       if (!silent) showToast(result.ok
         ? result.servers.length ? 'Ключи обновлены из подписки' : 'В подписке нет доступных ключей'
         : result.error || 'Синхронизация отменена', result.ok ? 'success' : 'error');
+      if (!result.ok && result.error) reportFailure?.(result.error);
       return result.ok ? result.servers : null;
     } finally {
       if (keySyncInFlightRef.current === flight) keySyncInFlightRef.current = null;
@@ -848,7 +849,7 @@ export default function App() {
     }
   }, [token, hwid, applyServerList]);
 
-  const handleRefreshKeys = useCallback(() => synchronizeKeys(false), [synchronizeKeys]);
+  const handleRefreshKeys = useCallback((reportFailure) => synchronizeKeys(false, reportFailure), [synchronizeKeys]);
   synchronizeKeysRef.current = synchronizeKeys;
 
   useEffect(() => {

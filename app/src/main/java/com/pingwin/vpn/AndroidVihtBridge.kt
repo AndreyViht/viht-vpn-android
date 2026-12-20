@@ -133,7 +133,19 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                         val url = "https://anviht.ru/api/subscription-link?format=json&token=" + URLEncoder.encode(token, "UTF-8")
                         val reply = VihtHttp.request(url, headers = mapOf("Accept" to "application/json, text/plain", "User-Agent" to "VihtVPN-Android/" + BuildConfig.VERSION_NAME,
                             "x-hwid" to VihtPreferences.getHwid(activity), "x-device-model" to VihtPreferences.getDeviceModel(), "x-device-os" to "Android", "x-app-name" to "Viht Android", "x-app-version" to BuildConfig.VERSION_NAME))
-                        if (reply.status in 200..299) ok().put("body", reply.body) else error("Не удалось загрузить подписку: HTTP " + reply.status)
+                        if (reply.status in 200..299) {
+                            ok().put("body", reply.body)
+                        } else {
+                            val code = runCatching { JSONObject(reply.body).optString("error_code") }.getOrNull()
+                            error(when (code) {
+                                "device_limit" -> "Все слоты заняты. Проверьте список в разделе «Устройства»."
+                                "device_deleted" -> "Телефон удалён из подписки. Восстановите его в разделе «Устройства»."
+                                "device_disabled" -> "Доступ для этого телефона отключён владельцем."
+                                "device_binding_expired" -> "Срок привязки истёк. Подключите устройство заново."
+                                "device_subscription_inactive" -> "Срок подписки истёк."
+                                else -> "Не удалось загрузить подписку: HTTP " + reply.status
+                            })
+                        }
                     }
                     }
                     "syncServers" -> { syncServers(args.getJSONArray(0)); ok() }
@@ -299,7 +311,7 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                 val timeout = server.optInt("timeoutMs", 1200).coerceIn(900, 1500)
                 network.getAllByName(host).take(2).firstNotNullOfOrNull { address ->
                     runCatching {
-                        network.socketFactory.createSocket().use { socket ->
+                        PhysicalNetworks.socket(manager, network).use { socket ->
                             val start = System.nanoTime()
                             socket.connect(InetSocketAddress(address, port), timeout)
                             maxOf(1, ((System.nanoTime() - start) / 1_000_000).toInt())

@@ -24,12 +24,33 @@ object VihtHttp {
         if (!endpoint.host.equals("anviht.ru", ignoreCase = true) || manager == null) {
             return send(endpoint, method, headers, body, readTimeoutMs, null)
         }
-        // Bind this request only, not the process. A stalled VPN cannot capture its own
-        // subscription, authentication, device list or recovery requests.
-        return ServiceRequestPolicy.execute(method, readTimeoutMs,
-            networks = { PhysicalNetworks.ranked(manager) }, clock = SystemClock::elapsedRealtime,
-        ) { network, connectTimeout, readTimeout, deadline ->
-            send(endpoint, method, headers, body, readTimeout, network, connectTimeout, deadline)
+        // Viht's own UID is excluded from its TUN by AppRoutingConfigurator.
+        // Let Android route service traffic, including sign-in POSTs. Only try
+        // another validated network for a failed read if the default didn't change.
+        val initial = manager.activeNetwork
+        var first = true
+        try {
+            return ServiceRequestPolicy.execute<Network, HttpReply>(method, readTimeoutMs,
+                networks = {
+                    if (first || initial == null || initial != manager.activeNetwork) {
+                        first = false
+                        emptyList()
+                    } else {
+                        val available = PhysicalNetworks.ranked(manager)
+                        if (initial !in available) emptyList() else available.filter {
+                            it != initial && manager.getNetworkCapabilities(it)
+                                ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+                        }.take(1)
+                    }
+                }, clock = SystemClock::elapsedRealtime,
+            ) { network, connectTimeout, readTimeout, deadline ->
+                send(endpoint, method, headers, body, readTimeout, network, connectTimeout, deadline)
+            }
+        } catch (failure: java.io.IOException) {
+            if (failure.message?.contains("EPERM") == true) {
+                throw java.io.IOException("Android запретил доступ к сети. Повторите подключение после смены сети.", failure)
+            }
+            throw failure
         }
     }
 

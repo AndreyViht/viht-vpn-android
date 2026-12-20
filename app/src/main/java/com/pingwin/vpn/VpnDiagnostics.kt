@@ -58,7 +58,7 @@ object VpnDiagnostics {
             val addresses = runCatching { network.getAllByName(host) }.getOrDefault(emptyArray())
             serverReachable = addresses.take(2).any { address ->
                 runCatching {
-                    network.socketFactory.createSocket().use { it.connect(InetSocketAddress(address, port), 1_200) }
+                    PhysicalNetworks.socket(manager, network).use { it.connect(InetSocketAddress(address, port), 1_200) }
                 }.isSuccess
             }
         }

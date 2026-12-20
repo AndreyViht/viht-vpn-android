@@ -111,11 +111,12 @@ export default React.memo(function ServersScreen({performanceMode,accessDisabled
     setSyncing(true);
     setSyncResult('');
     try {
-      const result = await onRefreshKeys();
+      let reason = '';
+      const result = await onRefreshKeys(message => { reason = message; });
       if (!mounted.current) return;
       if (Array.isArray(result)) {
         setSyncTime(Date.now());
-      } else setSyncResult(english ? 'Sync failed. Try again.' : 'Не удалось обновить список. Повторите синхронизацию.');
+      } else setSyncResult(reason || (english ? 'Sync failed. Try again.' : 'Не удалось обновить список. Повторите синхронизацию.'));
     } catch {
       if (mounted.current) setSyncResult(english ? 'Sync failed. Try again.' : 'Не удалось обновить список. Повторите синхронизацию.');
     } finally {

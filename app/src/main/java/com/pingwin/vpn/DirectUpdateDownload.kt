@@ -2,14 +2,12 @@ package com.pingwin.vpn
 
 import android.app.DownloadManager
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import kotlinx.coroutines.*
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
 
-/** App-owned sockets are explicitly bound to Wi-Fi/mobile, never the VPN or DownloadManager UID. */
+/** Use Android routing for the app UID, which Viht excludes from its own tunnel. */
 object DirectUpdateDownload {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val generation=AtomicLong()
@@ -43,12 +41,9 @@ object DirectUpdateDownload {
                 val file=UpdateInstaller.getDownloadFile(app)
                 if(file.length()==release.apkSizeBytes&&UpdateInstaller.verifyDownloadedApk(app,file)){p.edit().putInt("status",DownloadManager.STATUS_SUCCESSFUL).apply();return@launch}
                 if(file.length()>=release.apkSizeBytes)file.delete()
-                val manager=app.getSystemService(ConnectivityManager::class.java)
                 p.edit().putInt("status",DownloadManager.STATUS_RUNNING).apply()
                 ResumableApkTransfer.download(file,release.apkSizeBytes,open={
-                    val networks=manager.allNetworks.filter{n->manager.getNetworkCapabilities(n)?.let{it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)&&!it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)}==true}
-                    val network=networks.firstOrNull{manager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)==true} ?: networks.firstOrNull() ?: throw java.io.IOException("Нет Wi-Fi или мобильного интернета")
-                    network.openConnection(URL(release.apkUrl)) as HttpURLConnection
+                    URL(release.apkUrl).openConnection() as HttpURLConnection
                 },activeConnection={conn->
                     synchronized(DirectUpdateDownload){check(generation.get()==epoch);connection=conn}
                 })
