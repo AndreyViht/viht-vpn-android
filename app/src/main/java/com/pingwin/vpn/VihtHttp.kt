@@ -1,5 +1,6 @@
 package com.pingwin.vpn
 
+import okhttp3.MediaType.Companion.toMediaType
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -11,6 +12,54 @@ import java.net.URL
 data class HttpReply(val status: Int, val body: String)
 
 object VihtHttp {
+    // Only the first-party login API. Keep the hostname for TLS, SNI and verification.
+    private val loginClient by lazy {
+        okhttp3.OkHttpClient.Builder()
+            .dns(object : okhttp3.Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> {
+                    if (!hostname.equals("anviht.ru", true)) return okhttp3.Dns.SYSTEM.lookup(hostname)
+                    val fallback = java.net.InetAddress.getByAddress(hostname, byteArrayOf(138.toByte(), 249.toByte(), 18, 74))
+                    val resolved = try { okhttp3.Dns.SYSTEM.lookup(hostname) }
+                        catch (_: java.net.UnknownHostException) { emptyList() }
+                    return (resolved + fallback).distinct()
+                }
+            })
+            .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+            .followRedirects(false).followSslRedirects(false)
+            .build()
+    }
+
+    fun loginError(e: java.io.IOException): String = when {
+        e is javax.net.ssl.SSLException -> "Не удалось проверить защищённое соединение с Viht."
+        e is java.net.UnknownHostException -> "Сеть не нашла адрес Viht."
+        e is java.io.InterruptedIOException -> "Истекло время ожидания ответа Viht."
+        e.message?.contains("EPERM") == true -> "Android запретил приложению доступ к сети."
+        else -> "Нет соединения с Viht. Проверьте доступ приложения к интернету."
+    }
+
+    private fun login(url: String, method: String, headers: Map<String, String>, body: String?, timeout: Int): HttpReply {
+        val request = okhttp3.Request.Builder().url(url)
+        headers.forEach { (k,v) -> request.header(k,v) }
+        request.header("Cache-Control", "no-store")
+        val payload = body?.let { text ->
+            object : okhttp3.RequestBody() {
+                private val bytes = text.toByteArray(Charsets.UTF_8)
+                override fun contentType() = "application/json".toMediaType()
+                override fun contentLength() = bytes.size.toLong()
+                override fun isOneShot() = true
+                override fun writeTo(sink: okio.BufferedSink) { sink.write(bytes) }
+            }
+        }
+        val client = loginClient.newBuilder()
+            .readTimeout(timeout.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+            .callTimeout(timeout.toLong() + 10000, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        client.newCall(request.method(method,payload).build()).execute().use { reply ->
+            val source = reply.body?.source()
+            if (source != null && source.request(4194305L)) throw java.io.IOException("Response too large")
+            return HttpReply(reply.code, source?.readUtf8().orEmpty())
+        }
+    }
+
     @Volatile private var connectivity: ConnectivityManager? = null
 
     fun initialize(context: Context) {
@@ -20,6 +69,9 @@ object VihtHttp {
     fun request(url: String, method: String = "GET", headers: Map<String, String> = emptyMap(), body: String? = null, readTimeoutMs: Int = ServiceRequestPolicy.DEFAULT_READ_TIMEOUT_MS): HttpReply {
         val endpoint = URL(url)
         require(endpoint.protocol == "https") { "Only HTTPS service requests are allowed" }
+        if (endpoint.host.equals("anviht.ru", true) && endpoint.path in setOf(
+            "/api/yandex-android-session", "/api/vk-android-session", "/auth/user", "/auth/token"
+        )) return login(url, method, headers, body, readTimeoutMs)
         val manager = connectivity
         if (!endpoint.host.equals("anviht.ru", ignoreCase = true) || manager == null) {
             return send(endpoint, method, headers, body, readTimeoutMs, null)

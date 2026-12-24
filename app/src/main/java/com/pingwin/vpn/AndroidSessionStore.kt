@@ -56,7 +56,7 @@ object AndroidSessionStore {
     private fun config(context: Context) = context.assets.open("auth-config.json").bufferedReader().use { JSONObject(it.readText()) }
     private fun authRequest(url: String, method: String = "GET", headers: Map<String, String>, body: String? = null): HttpReply {
         return try { VihtHttp.request(url, method, headers + ("Connection" to "close"), body) }
-        catch (_: IOException) { throw SessionFailure("Сервис входа не ответил. Проверьте интернет и повторите попытку.") }
+        catch (e: IOException) { throw SessionFailure(VihtHttp.loginError(e)) }
     }
     private fun expiry(token: String): Long = runCatching {
         val payload = String(Base64.decode(token.split('.')[1], Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)

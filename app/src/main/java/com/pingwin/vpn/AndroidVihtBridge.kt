@@ -358,13 +358,25 @@ class AndroidVihtBridge(private val activity: MainActivity, private val webView:
                     body.toString(),
                     readTimeoutMs = if (provider == "vk") 40_000 else 15_000,
                 )
-                if (reply.status !in 200..299) { onFailure(false); return@launch }
+                if (reply.status !in 200..299) {
+                    val reason = when (reply.status) {
+                        409 -> "Подтвердите аккаунт через сайт."
+                        401, 403 -> "Не удалось подтвердить вход. Начните заново."
+                        429 -> "Слишком много попыток. Попробуйте позже."
+                        else -> "Сервис входа Viht недоступен (HTTP ${reply.status})."
+                    }
+                    throw SessionFailure(reason)
+                }
                 val session = JSONObject(reply.body)
                 val accepted = AndroidSessionStore.accept(activity, session.getString("access_token"), session.getString("refresh_token"), provider)
                 preferences.edit().putString("provider", provider).apply()
                 emit("auth-success", JSONObject().put("token", accepted).put("originalToken", accepted).put("provider", provider))
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (e: SessionFailure) {
+                emit("auth-error", error(e.message ?: "Повторите вход").put("nativeProvider", provider))
+            } catch (e: java.io.IOException) {
+                emit("auth-error", error(VihtHttp.loginError(e)).put("nativeProvider", provider))
             } catch (_: Exception) {
                 onFailure(false)
             }
