@@ -38,7 +38,7 @@ internal object XrayConfigBuilder {
             else -> JSONObject().put("servers", JSONArray().put(server.put("method", sourceProxy.getString("method")).put("password", sourceProxy.getString("password"))))
         }
         val outbound = JSONObject().put("tag", "proxy").put("protocol", protocol).put("settings", settings).put("streamSettings", stream(sourceProxy))
-        val sniff = JSONObject().put("enabled", true).put("destOverride", JSONArray(listOf("http", "tls"))).put("routeOnly", true)
+        val sniff = JSONObject().put("enabled", true).put("destOverride", JSONArray(listOf("http", "tls", "quic"))).put("routeOnly", true)
         val inbounds = JSONArray()
             .put(JSONObject().put("tag", "viht-tun").put("listen", "127.0.0.1").put("port", socksPort).put("protocol", "socks")
                 .put("settings", JSONObject().put("auth", "password").put("accounts", JSONArray().put(JSONObject().put("user", username).put("pass", password))).put("udp", true).put("ip", "127.0.0.1"))

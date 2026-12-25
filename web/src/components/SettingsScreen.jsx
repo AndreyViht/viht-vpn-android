@@ -360,7 +360,7 @@ function SettingsScreen({notify,server,state,measure,
     </div>
     <p className="scNote">Правила работают при открытом Viht. Доверие снимается при смене подключения или завершении процесса. Названия сетей не читаются.</p>
    </>,
-   apps:<div className="scGroup"><Row onClick={openApps} label="Настроить маршруты" hint="Приложения, сайты, пресеты и избранное"/>{sw('bypassRussia','Российские сервисы напрямую','Правило для доменов',true,false)}</div>,
+   apps:<div className="scGroup"><Row onClick={openApps} label="Настроить маршруты" hint="Приложения, сайты, пресеты и избранное"/>{sw('bypassRussia','Российские сервисы напрямую','Домены и приложения Яндекса, включая Браузер и Кинопоиск',true,false)}</div>,
    notifications:<>
     <div className="scGroup">
      {sw('notifyConnected','Подключение',null,true,false)}

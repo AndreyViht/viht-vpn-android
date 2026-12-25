@@ -14,6 +14,13 @@ object AppRoutingConfigurator {
         // MAX uses the physical network for all its connections, including calls.
         val directPackages = PaymentNetworkPolicy.directPackages(context.packageName, org.json.JSONObject(raw)).toSet() + "ru.oneme.app"
         val s=org.json.JSONObject(raw)
+        // Android hands OAuth to an installed account provider before returning to the caller.
+        val providers = if (s.optBoolean("bypassRussia", true)) setOf(
+            "ru.yandex.auth", "ru.yandex.passport", "ru.yandex.key", "ru.yandex.searchplugin",
+            "com.yandex.searchapp", "com.yandex.browser", "ru.yandex.yandexmaps",
+            "ru.yandex.yandexnavi", "ru.yandex.music", "ru.yandex.mail", "ru.yandex.disk",
+            "ru.kinopoisk", "ru.yandex.taxi", "ru.yandex.plus", "ru.yandex.go"
+        ) else emptySet()
         if(s.optJSONObject("bypassRules")?.optString("mode")=="only"){
             val allowed=VpnBypassSettings.packages(s).filterNot{it==context.packageName||it=="ru.oneme.app"}
             var found=false
@@ -21,7 +28,7 @@ object AppRoutingConfigurator {
             require(found){"Выберите хотя бы одно установленное приложение для VPN"}
             return
         }
-        for (pkg in directPackages) {
+        for (pkg in directPackages + providers) {
             try { builder.addDisallowedApplication(pkg) } catch (_: android.content.pm.PackageManager.NameNotFoundException) { /* uninstalled application */ }
         }
     }
